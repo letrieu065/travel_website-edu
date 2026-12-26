@@ -52,6 +52,12 @@ jobs:
         working-directory: Server
         run: npm ci
 
+      - name: Generate Prisma Client
+        working-directory: Server
+        env:
+          DIRECT_URL: postgresql://dummy:dummy@localhost:5432/dummy
+        run: npx prisma generate
+
       - name: Build server
         working-directory: Server
         run: npm run build
