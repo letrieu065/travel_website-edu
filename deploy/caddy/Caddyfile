@@ -1,0 +1,9 @@
+vanbuoc.id.vn {
+    encode gzip
+    reverse_proxy client:3000
+}
+
+api.vanbuoc.id.vn {
+    encode gzip
+    reverse_proxy server:3600
+}

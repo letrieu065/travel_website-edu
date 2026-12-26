@@ -9,6 +9,8 @@ BAO_CAO_DO_AN.md
 .env.*.local
 Server/.env
 **/.env
+deploy/env/*.env
+!deploy/env/*.env.example
 node_modules/
 dist/
 build/
