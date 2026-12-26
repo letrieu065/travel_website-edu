@@ -44,6 +44,10 @@ ENV PORT=3600
 # Tạo user non-root để tăng tính bảo mật
 RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 
+# npm is only needed in the builder stage; the production server runs with
+# node directly, so do not ship npm's bundled dependency tree.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma7.config.ts ./prisma7.config.ts

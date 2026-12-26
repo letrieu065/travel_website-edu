@@ -35,6 +35,10 @@ ENV PORT=3000
 
 RUN groupadd -r nextjs && useradd -r -g nextjs nextjs
 
+# The production container does not need npm/npx at runtime. Removing them
+# also removes npm's bundled package tree from the vulnerability scan surface.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/next.config.ts ./next.config.ts
 COPY --from=builder /app/public ./public
@@ -46,5 +50,5 @@ USER nextjs
 
 EXPOSE 3000
 
-CMD ["npx", "next", "start", "-p", "3000"]
+CMD ["node", "./node_modules/next/dist/bin/next", "start", "-p", "3000"]
 
