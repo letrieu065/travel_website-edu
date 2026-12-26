@@ -228,6 +228,8 @@ function FlightsContent() {
 
     // Đồng bộ lại bộ lọc khi URL query parameters thay đổi (click từ trang điểm đến hoặc trang chủ)
     useEffect(() => {
+        // URL query parameters are an external input for these controlled form states.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setFormFilters(initialFiltersFromUrl);
         setAppliedFilters(initialFiltersFromUrl);
     }, [initialFiltersFromUrl]);

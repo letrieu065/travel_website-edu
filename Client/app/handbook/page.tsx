@@ -190,6 +190,8 @@ function HandbookContent() {
         if (targetArticleId && articles.length > 0) {
             const found = articles.find((a) => String(a.id) === String(targetArticleId));
             if (found) {
+                // The URL query parameter selects the active article in this modal.
+                // eslint-disable-next-line react-hooks/set-state-in-effect
                 setActiveArticle(found);
             }
         }
@@ -216,8 +218,9 @@ function HandbookContent() {
                         setArticles(data.handbooks);
                     }
                 }
-            } catch (err: any) {
-                console.warn('Lỗi kết nối Backend API Handbook:', err.message);
+            } catch (err: unknown) {
+                const message = err instanceof Error ? err.message : String(err);
+                console.warn('Lỗi kết nối Backend API Handbook:', message);
                 // Nếu server chưa chạy, tiếp tục giữ dữ liệu fallback để giao diện không bị trắng trang
             } finally {
                 if (isMounted) {
