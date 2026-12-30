@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE HOTELS - CLIENT PAGE (Trang Khách Sạn & Khu Nghỉ Dưỡng Natura Travel)
+ * MODULE HOTELS - CLIENT PAGE (Trang Khách Sạn & Khu Nghỉ Dưỡng Vạn Bước Travel)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Khám phá các khách sạn, resort sinh thái và boutique hotel phong cách Lonely Planet.

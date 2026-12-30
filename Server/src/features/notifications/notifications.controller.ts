@@ -96,6 +96,8 @@ const sendEmail = async (req: Request, res: Response) => {
     }
 };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const getContactChannels = async (req: Request, res: Response) => {
     try {
         const channels = await notificationsService.getContactChannels();
@@ -105,11 +107,60 @@ const getContactChannels = async (req: Request, res: Response) => {
     }
 };
 
+// Public: Form gửi yêu cầu tư vấn ở trang About Us
+const submitContactInquiry = async (req: Request, res: Response) => {
+    try {
+        const { name, phone, email, message } = req.body || {};
+        if (!name || !phone || !email) {
+            return res.status(400).json({ status: 'error', message: 'Vui lòng nhập đầy đủ họ tên, số điện thoại và email.' });
+        }
+        if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+            return res.status(400).json({ status: 'error', message: 'Địa chỉ email không hợp lệ.' });
+        }
+
+        const result = await notificationsService.sendContactInquiryEmail({
+            name: String(name).trim().slice(0, 120),
+            phone: String(phone).trim().slice(0, 30),
+            email: email.trim().toLowerCase(),
+            message: typeof message === 'string' ? message.trim().slice(0, 2000) : '',
+        });
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Yêu cầu tư vấn đã được gửi tới bộ phận CSKH (cskh@vanbuoc.id.vn).',
+            data: result,
+        });
+    } catch (error) {
+        return handleControllerError(res, error, 'Không thể gửi yêu cầu tư vấn qua email lúc này');
+    }
+};
+
+// Public: Form đăng ký nhận bản tin cẩm nang ở Footer
+const subscribeNewsletter = async (req: Request, res: Response) => {
+    try {
+        const { email } = req.body || {};
+        if (!email || typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+            return res.status(400).json({ status: 'error', message: 'Vui lòng nhập địa chỉ email hợp lệ.' });
+        }
+
+        const result = await notificationsService.sendNewsletterWelcomeEmail(email.trim().toLowerCase());
+        return res.status(200).json({
+            status: 'success',
+            message: 'Đăng ký nhận bản tin thành công! Vui lòng kiểm tra hộp thư của bạn.',
+            data: result,
+        });
+    } catch (error) {
+        return handleControllerError(res, error, 'Không thể gửi email xác nhận đăng ký bản tin lúc này');
+    }
+};
+
 export default {
     getMyNotifications,
     markAsRead,
     markAllAsRead,
     sendEmail,
     getContactChannels,
+    submitContactInquiry,
+    subscribeNewsletter,
 };
 

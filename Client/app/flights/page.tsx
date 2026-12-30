@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE FLIGHTS - CLIENT PAGE (Trang Đặt Vé Máy Bay Natura Travel)
+ * MODULE FLIGHTS - CLIENT PAGE (Trang Đặt Vé Máy Bay Vạn Bước Travel)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Tra cứu vé máy bay các chặng nội địa và quốc tế.
@@ -23,6 +23,8 @@ import {
     RotateCcw,
     ChevronLeft,
     ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
     Clock,
     Armchair,
     Luggage,
@@ -347,6 +349,28 @@ function FlightsContent() {
     };
 
     const totalPages = Math.ceil(total / limit) || 1;
+    const MAX_VISIBLE_PAGES = 23;
+
+    const visiblePages = useMemo(() => {
+        if (totalPages <= MAX_VISIBLE_PAGES) {
+            return Array.from({ length: totalPages }, (_, i) => i + 1);
+        }
+        const half = Math.floor(MAX_VISIBLE_PAGES / 2);
+        let start = Math.max(1, page - half);
+        let end = start + MAX_VISIBLE_PAGES - 1;
+        if (end > totalPages) {
+            end = totalPages;
+            start = Math.max(1, end - MAX_VISIBLE_PAGES + 1);
+        }
+        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    }, [page, totalPages]);
+
+    const goToPage = (targetPage: number) => {
+        const clamped = Math.min(totalPages, Math.max(1, targetPage));
+        if (clamped === page) return;
+        setIsLoading(true);
+        setPage(clamped);
+    };
 
     return (
         <div className="w-full min-h-screen bg-gray-50 pb-20">
@@ -673,50 +697,73 @@ function FlightsContent() {
                     </div>
                 )}
 
-                {/* Pagination */}
+                {/* Pagination (Giới hạn tối đa 23 ô số trang mỗi lần, trượt theo trang hiện tại & wrap gọn trên màn nhỏ) */}
                 {totalPages > 1 && (
-                    <div className="mt-12 flex items-center justify-center gap-2">
-                        <button
-                            type="button"
-                            disabled={page <= 1}
-                            onClick={() => {
-                                setIsLoading(true);
-                                setPage((prev) => Math.max(1, prev - 1));
-                            }}
-                            className="px-4 py-2 border border-gray-300 bg-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors flex items-center gap-1"
-                        >
-                            <ChevronLeft className="w-4 h-4" /> Trước
-                        </button>
+                    <div className="mt-12 flex flex-col items-center gap-3">
+                        <div className="flex flex-wrap items-center justify-center gap-1 max-w-full">
+                            {totalPages > MAX_VISIBLE_PAGES && (
+                                <button
+                                    type="button"
+                                    disabled={page <= 1}
+                                    onClick={() => goToPage(1)}
+                                    title="Trang đầu"
+                                    aria-label="Trang đầu"
+                                    className="w-9 h-9 shrink-0 border border-gray-300 bg-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors flex items-center justify-center cursor-pointer"
+                                >
+                                    <ChevronsLeft className="w-4 h-4" />
+                                </button>
+                            )}
 
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                             <button
-                                key={p}
                                 type="button"
-                                onClick={() => {
-                                    setIsLoading(true);
-                                    setPage(p);
-                                }}
-                                className={`w-10 h-10 border text-xs font-black transition-colors ${
-                                    page === p
-                                        ? 'bg-black text-white border-black'
-                                        : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100'
-                                }`}
+                                disabled={page <= 1}
+                                onClick={() => goToPage(page - 1)}
+                                className="h-9 px-3 shrink-0 border border-gray-300 bg-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors flex items-center gap-1 cursor-pointer"
                             >
-                                {p}
+                                <ChevronLeft className="w-4 h-4" /> Trước
                             </button>
-                        ))}
 
-                        <button
-                            type="button"
-                            disabled={page >= totalPages}
-                            onClick={() => {
-                                setIsLoading(true);
-                                setPage((prev) => Math.min(totalPages, prev + 1));
-                            }}
-                            className="px-4 py-2 border border-gray-300 bg-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors flex items-center gap-1"
-                        >
-                            Sau <ChevronRight className="w-4 h-4" />
-                        </button>
+                            {visiblePages.map((p) => (
+                                <button
+                                    key={p}
+                                    type="button"
+                                    onClick={() => goToPage(p)}
+                                    className={`min-w-9 h-9 px-1.5 shrink-0 border text-xs font-black transition-colors cursor-pointer ${
+                                        page === p
+                                            ? 'bg-black text-white border-black'
+                                            : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    {p}
+                                </button>
+                            ))}
+
+                            <button
+                                type="button"
+                                disabled={page >= totalPages}
+                                onClick={() => goToPage(page + 1)}
+                                className="h-9 px-3 shrink-0 border border-gray-300 bg-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors flex items-center gap-1 cursor-pointer"
+                            >
+                                Sau <ChevronRight className="w-4 h-4" />
+                            </button>
+
+                            {totalPages > MAX_VISIBLE_PAGES && (
+                                <button
+                                    type="button"
+                                    disabled={page >= totalPages}
+                                    onClick={() => goToPage(totalPages)}
+                                    title={`Trang cuối (${totalPages})`}
+                                    aria-label="Trang cuối"
+                                    className="w-9 h-9 shrink-0 border border-gray-300 bg-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors flex items-center justify-center cursor-pointer"
+                                >
+                                    <ChevronsRight className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+
+                        <span className="text-xs font-medium text-gray-500">
+                            Đang xem trang <strong className="text-black">{page}</strong> / {totalPages}
+                        </span>
                     </div>
                 )}
             </main>

@@ -279,7 +279,7 @@ function HotelDetailContent({
                 check_in: checkIn,
                 check_out: checkOut,
                 price: String(totalPrice),
-                title: hotel?.name || 'Khách sạn Natura Travel',
+                title: hotel?.name || 'Khách sạn Vạn Bước Travel',
             });
 
             setBookingSuccess(true);

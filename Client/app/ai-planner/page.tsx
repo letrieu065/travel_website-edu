@@ -2,9 +2,9 @@
 
 /**
  * ============================================================================
- * MODULE AI TRAVEL PLANNER - NATURA TRAVEL
+ * MODULE AI TRAVEL PLANNER - VẠN BƯỚC TRAVEL
  * ============================================================================
- * - Đồng bộ giao diện chuẩn phong cách Natura Travel (Header Cover, typography, màu sắc thương hiệu).
+ * - Đồng bộ giao diện chuẩn phong cách Vạn Bước Travel (Header Cover, typography, màu sắc thương hiệu).
  * - Bên trái: Form THÔNG TIN CHUYẾN ĐI (Xuất phát, Điểm đến, Số lượng khách, Ngân sách cả đoàn, Sở thích du lịch).
  * - Bên phải: Phản hồi chính xác 100% từ Database:
  *   1. Vé máy bay đề xuất -> Dẫn tới /flights/[id]
@@ -31,10 +31,15 @@ import {
     Check,
     Loader2,
     AlertCircle,
+    Calendar,
+    Wallet,
+    Lightbulb,
+    Info,
 } from 'lucide-react';
 import { AirlineLogoBadge, getAirlineInfo } from '@/components/common/AirlineBranding';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3600';
+const AI_PLANNER_STORAGE_KEY = 'vanbuoc_ai_planner_state_v1';
 
 const AIRPORT_CODE_TO_CITY_NAME: Record<string, string> = {
     'HAN': 'Hà Nội',
@@ -83,6 +88,8 @@ interface FlightData {
     available_seats: number;
     departure_airport: string;
     arrival_airport: string;
+    estimated_roundtrip_group_cost?: number;
+    fits_budget?: boolean;
     planes?: {
         id?: string;
         airline: string;
@@ -98,6 +105,10 @@ interface TourData {
     destination?: string;
     departure_location?: string;
     tour_type?: string;
+    effective_price?: number;
+    estimated_group_cost?: number;
+    fits_budget?: boolean;
+    match_reasons?: string[];
     tour_images?: Array<{ url: string }>;
     tour_departures?: Array<{
         id: string;
@@ -114,6 +125,12 @@ interface HotelData {
     star_rating?: number | null;
     price_per_night: number | string;
     discount_price?: number | string | null;
+    effective_price?: number;
+    estimated_stay_cost?: number;
+    rooms_needed?: number;
+    nights?: number;
+    fits_budget?: boolean;
+    match_reasons?: string[];
     amenities?: string[];
     hotel_images?: Array<{ url: string }>;
 }
@@ -127,16 +144,63 @@ interface HandbookData {
     read_time?: string;
 }
 
+interface DailyItineraryItem {
+    day: number;
+    title: string;
+    morning: string;
+    afternoon: string;
+    evening: string;
+    tip?: string;
+}
+
+interface BudgetAnalysis {
+    total_budget: number;
+    per_person_budget: number;
+    days: number;
+    nights: number;
+    guests: number;
+    rooms_needed: number;
+    status: 'comfortable' | 'tight' | 'over_budget';
+    recommended_mode: 'tour' | 'self_guided' | 'adjust_budget';
+    self_guided_estimate: {
+        flight_roundtrip_total: number;
+        hotel_total: number;
+        subtotal: number;
+        remaining: number;
+        within_budget: boolean;
+    } | null;
+    tour_package_estimate: {
+        tour_title: string;
+        tour_total: number;
+        remaining: number;
+        within_budget: boolean;
+    } | null;
+}
+
 interface AIPlannerResult {
     input: {
         budget: number;
-        days?: number;
+        days: number;
+        nights?: number;
         guests: number;
+        rooms_needed?: number;
         interests: string[];
         destination: string;
         departure_location: string;
     };
+    ai_meta?: {
+        powered_by: 'gemini' | 'rule_based_fallback';
+        model: string;
+    };
     ai_narrative?: string | null;
+    budget_tips?: string[];
+    daily_itinerary?: DailyItineraryItem[];
+    budget_analysis?: BudgetAnalysis;
+    match_info?: {
+        flights?: { type: string; note?: string };
+        tours?: { type: string; note?: string };
+        hotels?: { type: string; note?: string };
+    };
     recommended_flights: FlightData[];
     recommended_tours: TourData[];
     recommended_hotels: HotelData[];
@@ -156,6 +220,14 @@ const POPULAR_DESTINATIONS = [
     'Đà Lạt',
     'Quy Nhơn',
     'Huế',
+];
+
+const DAY_PRESETS = [
+    { label: '2N1Đ', value: 2 },
+    { label: '3N2Đ', value: 3 },
+    { label: '4N3Đ', value: 4 },
+    { label: '5N4Đ', value: 5 },
+    { label: '7N6Đ', value: 7 },
 ];
 
 const BUDGET_PRESETS = [
@@ -221,6 +293,9 @@ function AIPlannerContent() {
     const [guests, setGuests] = useState<number>(
         Number(searchParams.get('guests')) || 2
     );
+    const [days, setDays] = useState<number>(
+        Math.max(1, Math.min(14, Number(searchParams.get('days')) || 3))
+    );
     const [budget, setBudget] = useState<number>(
         Number(searchParams.get('budget')) || 10000000
     );
@@ -234,6 +309,67 @@ function AIPlannerContent() {
     const [error, setError] = useState<string | null>(null);
     const [result, setResult] = useState<AIPlannerResult | null>(null);
     const [hasSubmitted, setHasSubmitted] = useState<boolean>(false);
+    const [isHydrated, setIsHydrated] = useState<boolean>(false);
+
+    // Khôi phục dữ liệu đã lập trước đó từ sessionStorage khi quay lại trang (KHÔNG tự gọi lại API)
+    useEffect(() => {
+        try {
+            const raw = sessionStorage.getItem(AI_PLANNER_STORAGE_KEY);
+            if (raw) {
+                const saved = JSON.parse(raw);
+                const hasUrlParams = Boolean(
+                    searchParams.get('departure') ||
+                    searchParams.get('departure_location') ||
+                    searchParams.get('destination') ||
+                    searchParams.get('guests') ||
+                    searchParams.get('days') ||
+                    searchParams.get('budget')
+                );
+
+                if (!hasUrlParams) {
+                    if (typeof saved.departure === 'string') setDeparture(saved.departure);
+                    if (typeof saved.destination === 'string') setDestination(saved.destination);
+                    if (typeof saved.guests === 'number') setGuests(Math.max(1, Math.min(30, saved.guests)));
+                    if (typeof saved.days === 'number') setDays(Math.max(1, Math.min(14, saved.days)));
+                    if (typeof saved.budget === 'number') setBudget(Math.max(0, saved.budget));
+                }
+                if (Array.isArray(saved.selectedInterests)) {
+                    setSelectedInterests(saved.selectedInterests);
+                }
+                if (saved.result) {
+                    setResult(saved.result);
+                    setHasSubmitted(Boolean(saved.hasSubmitted));
+                }
+            }
+        } catch (err) {
+            console.warn('Không thể khôi phục trạng thái AI Planner:', err);
+        } finally {
+            setIsHydrated(true);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Lưu trạng thái form & kết quả vào sessionStorage để giữ nguyên khi xem chi tiết tour/vé rồi quay lại
+    useEffect(() => {
+        if (!isHydrated) return;
+        try {
+            sessionStorage.setItem(
+                AI_PLANNER_STORAGE_KEY,
+                JSON.stringify({
+                    departure,
+                    destination,
+                    guests,
+                    days,
+                    budget,
+                    selectedInterests,
+                    result,
+                    hasSubmitted,
+                })
+            );
+        } catch (err) {
+            console.warn('Không thể lưu trạng thái AI Planner:', err);
+        }
+    }, [isHydrated, departure, destination, guests, days, budget, selectedInterests, result, hasSubmitted]);
 
     // Toggle interest selection
     const toggleInterest = (interest: string) => {
@@ -270,7 +406,7 @@ function AIPlannerContent() {
                 guests: Math.max(1, Number(guests) || 1),
                 budget: Number(budget),
                 interests: selectedInterests,
-                days: 3, // mặc định 3 ngày
+                days: Math.max(1, Math.min(14, Number(days) || 3)),
             };
 
             const response = await fetch(`${API_URL}/api/v1/ai/generate-itinerary`, {
@@ -299,50 +435,6 @@ function AIPlannerContent() {
         }
     };
 
-    // Tự động tải gợi ý ban đầu
-    useEffect(() => {
-        let isMounted = true;
-
-        const loadInitialSuggestions = async () => {
-            try {
-                setLoading(true);
-                const payload = {
-                    departure_location: departure.trim(),
-                    destination: destination.trim(),
-                    guests: Math.max(1, Number(guests) || 1),
-                    budget: Number(budget),
-                    interests: selectedInterests,
-                    days: 3,
-                };
-                const res = await fetch(`${API_URL}/api/v1/ai/generate-itinerary`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (isMounted && data.status === 'success' && data.data) {
-                        setResult(data.data);
-                        setHasSubmitted(true);
-                    }
-                }
-            } catch (err) {
-                console.warn('Lỗi auto-fetch AI planner:', err);
-            } finally {
-                if (isMounted) {
-                    setLoading(false);
-                }
-            }
-        };
-
-        loadInitialSuggestions();
-
-        return () => {
-            isMounted = false;
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
     return (
         <div className="min-h-screen bg-[#FDFBF7] text-gray-900 font-sans pb-28">
             {/* 1. HERO COVER BANNER ĐỒNG BỘ VỚI TOURS, FLIGHTS, HOTELS */}
@@ -361,7 +453,7 @@ function AIPlannerContent() {
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center relative z-10">
                     <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#FACC15] text-black text-[11px] font-black uppercase tracking-widest mb-3">
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Trợ Lý Thông Minh Natura Travel</span>
+                        <span>Trợ Lý Thông Minh Vạn Bước Travel</span>
                     </div>
                     <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white mb-2 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
                         AI Travel Planner
@@ -464,33 +556,79 @@ function AIPlannerContent() {
                                     </div>
                                 </div>
 
-                                {/* Field 3: Số lượng khách */}
-                                <div>
-                                    <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5 flex items-center justify-between">
-                                        <span>Số lượng khách</span>
-                                        <span className="text-[10px] text-gray-400 font-normal">Thành viên cả đoàn</span>
-                                    </label>
-                                    <div className="flex items-center">
-                                        <button
-                                            type="button"
-                                            onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                                            className="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold border border-gray-300 cursor-pointer"
-                                            aria-label="Giảm khách"
-                                        >
-                                            -
-                                        </button>
-                                        <div className="flex-1 text-center font-black text-sm py-2.5 border-y border-gray-300 bg-gray-50">
-                                            {guests} người
+                                {/* Field 3: Số lượng khách & Số ngày đi */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
+                                            Số lượng khách
+                                        </label>
+                                        <div className="flex items-center">
+                                            <button
+                                                type="button"
+                                                onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                                                className="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold border border-gray-300 cursor-pointer"
+                                                aria-label="Giảm khách"
+                                            >
+                                                -
+                                            </button>
+                                            <div className="flex-1 text-center font-black text-sm py-2.5 border-y border-gray-300 bg-gray-50">
+                                                {guests} khách
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setGuests((g) => Math.min(30, g + 1))}
+                                                className="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold border border-gray-300 cursor-pointer"
+                                                aria-label="Tăng khách"
+                                            >
+                                                +
+                                            </button>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setGuests((g) => Math.min(30, g + 1))}
-                                            className="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold border border-gray-300 cursor-pointer"
-                                            aria-label="Tăng khách"
-                                        >
-                                            +
-                                        </button>
                                     </div>
+
+                                    <div>
+                                        <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
+                                            Thời lượng đi
+                                        </label>
+                                        <div className="flex items-center">
+                                            <button
+                                                type="button"
+                                                onClick={() => setDays((d) => Math.max(1, d - 1))}
+                                                className="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold border border-gray-300 cursor-pointer"
+                                                aria-label="Giảm số ngày"
+                                            >
+                                                -
+                                            </button>
+                                            <div className="flex-1 text-center font-black text-sm py-2.5 border-y border-gray-300 bg-gray-50">
+                                                {days} ngày
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDays((d) => Math.min(14, d + 1))}
+                                                className="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold border border-gray-300 cursor-pointer"
+                                                aria-label="Tăng số ngày"
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Chọn nhanh số ngày */}
+                                <div className="flex flex-wrap gap-1.5 -mt-2">
+                                    {DAY_PRESETS.map((dp) => (
+                                        <button
+                                            key={dp.value}
+                                            type="button"
+                                            onClick={() => setDays(dp.value)}
+                                            className={`text-[11px] font-bold px-2.5 py-1 border transition-colors cursor-pointer ${
+                                                days === dp.value
+                                                    ? 'bg-black text-[#FACC15] border-black'
+                                                    : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
+                                            }`}
+                                        >
+                                            {dp.label}
+                                        </button>
+                                    ))}
                                 </div>
 
                                 {/* Field 4: Ngân sách cả đoàn */}
@@ -611,21 +749,168 @@ function AIPlannerContent() {
                         {/* Khi chưa tải hoặc có kết quả */}
                         {!loading && result && (
                             <>
-                                {/* AI Narrative tóm tắt lời khuyên nếu có */}
-                                {result.ai_narrative && (
-                                    <div className="bg-amber-50/70 border border-amber-200 p-5 rounded-none shadow-xs">
-                                        <div className="flex items-start gap-3">
-                                            <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                                            <div>
-                                                <h4 className="text-xs font-black uppercase tracking-wider text-amber-900 mb-1">
-                                                    Lời Khuyên Từ Trợ Lý AI
-                                                </h4>
-                                                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-medium">
+                                {/* AI Narrative tóm tắt lời khuyên + Dự toán chi phí */}
+                                {(result.ai_narrative || result.budget_analysis) && (
+                                    <div className="bg-white border-2 border-black shadow-sm overflow-hidden">
+                                        {/* Header AI Advice */}
+                                        <div className="bg-black text-white px-5 py-3.5 flex items-center gap-2">
+                                            <Sparkles className="w-4 h-4 text-[#FACC15]" />
+                                            <h4 className="text-xs font-black uppercase tracking-widest text-[#FACC15]">
+                                                Phân Tích &amp; Tư Vấn Từ Trợ Lý AI
+                                            </h4>
+                                        </div>
+
+                                        <div className="p-5 space-y-5">
+                                            {result.ai_narrative && (
+                                                <p className="text-xs sm:text-sm text-gray-800 leading-relaxed font-medium">
                                                     {result.ai_narrative}
                                                 </p>
-                                            </div>
+                                            )}
+
+                                            {/* Bảng Dự Toán Chi Phí Minh Bạch */}
+                                            {result.budget_analysis && (
+                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-gray-100">
+                                                    <div className="bg-gray-50 border border-gray-200 p-3.5">
+                                                        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-gray-500 mb-1">
+                                                            <Wallet className="w-3.5 h-3.5 text-black" />
+                                                            <span>Ngân sách mục tiêu</span>
+                                                        </div>
+                                                        <p className="text-base font-black text-black">
+                                                            {formatCurrency(result.budget_analysis.total_budget)}
+                                                        </p>
+                                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                                                            ~{formatCurrency(result.budget_analysis.per_person_budget)} / khách · {result.budget_analysis.days}N{result.budget_analysis.nights}Đ · {result.budget_analysis.rooms_needed} phòng
+                                                        </p>
+                                                    </div>
+
+                                                    {result.budget_analysis.self_guided_estimate && (
+                                                        <div className={`border p-3.5 ${
+                                                            result.budget_analysis.self_guided_estimate.within_budget
+                                                                ? 'bg-emerald-50/60 border-emerald-200'
+                                                                : 'bg-red-50/60 border-red-200'
+                                                        }`}>
+                                                            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider mb-1">
+                                                                <span className="text-gray-700">Ước tính Tự túc</span>
+                                                                <span className={result.budget_analysis.self_guided_estimate.within_budget ? 'text-emerald-700' : 'text-red-600'}>
+                                                                    {result.budget_analysis.self_guided_estimate.within_budget ? 'Vừa ngân sách' : 'Vượt ngân sách'}
+                                                                </span>
+                                                            </div>
+                                                            <p className="text-base font-black text-gray-900">
+                                                                {formatCurrency(result.budget_analysis.self_guided_estimate.subtotal)}
+                                                            </p>
+                                                            <p className="text-[11px] text-gray-600 font-medium mt-0.5">
+                                                                {result.budget_analysis.self_guided_estimate.flight_roundtrip_total > 0
+                                                                    ? `Vé khứ hồi: ${formatCurrency(result.budget_analysis.self_guided_estimate.flight_roundtrip_total)}`
+                                                                    : 'Di chuyển đường bộ'}
+                                                                {result.budget_analysis.self_guided_estimate.hotel_total > 0
+                                                                    ? ` + Lưu trú: ${formatCurrency(result.budget_analysis.self_guided_estimate.hotel_total)}`
+                                                                    : ''}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
+                                                    {result.budget_analysis.tour_package_estimate && (
+                                                        <div className={`border p-3.5 ${
+                                                            result.budget_analysis.tour_package_estimate.within_budget
+                                                                ? 'bg-amber-50/70 border-amber-300'
+                                                                : 'bg-red-50/60 border-red-200'
+                                                        }`}>
+                                                            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider mb-1">
+                                                                <span className="text-gray-700">Ước tính Tour trọn gói</span>
+                                                                <span className={result.budget_analysis.tour_package_estimate.within_budget ? 'text-emerald-700' : 'text-red-600'}>
+                                                                    {result.budget_analysis.tour_package_estimate.within_budget ? 'Vừa ngân sách' : 'Vượt ngân sách'}
+                                                                </span>
+                                                            </div>
+                                                            <p className="text-base font-black text-gray-900">
+                                                                {formatCurrency(result.budget_analysis.tour_package_estimate.tour_total)}
+                                                            </p>
+                                                            <p className="text-[11px] text-gray-600 font-medium mt-0.5 line-clamp-1">
+                                                                Cho {result.budget_analysis.guests} khách · {result.budget_analysis.tour_package_estimate.tour_title}
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {/* Mẹo tối ưu chi phí */}
+                                            {result.budget_tips && result.budget_tips.length > 0 && (
+                                                <div className="bg-amber-50/60 border border-amber-200 p-4">
+                                                    <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-900 mb-2">
+                                                        <Lightbulb className="w-4 h-4 text-amber-600" />
+                                                        <span>Mẹo Tối Ưu Chi Phí &amp; Trải Nghiệm</span>
+                                                    </div>
+                                                    <ul className="space-y-1.5 text-xs text-gray-700 font-medium list-disc pl-4">
+                                                        {result.budget_tips.map((tip, idx) => (
+                                                            <li key={idx}>{tip}</li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
+                                )}
+
+                                {/* ============================== LỊCH TRÌNH CHI TIẾT TỪNG NGÀY (AI) ============================== */}
+                                {result.daily_itinerary && result.daily_itinerary.length > 0 && (
+                                    <section>
+                                        <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-5">
+                                            <div className="flex items-center gap-2.5">
+                                                <Calendar className="w-5 h-5 text-black" />
+                                                <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-gray-900">
+                                                    Lịch Trình Gợi Ý Chi Tiết ({result.daily_itinerary.length} Ngày)
+                                                </h3>
+                                            </div>
+                                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                                                {result.input.departure_location} → {result.input.destination}
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-3.5">
+                                            {result.daily_itinerary.map((dayItem) => (
+                                                <div
+                                                    key={dayItem.day}
+                                                    className="bg-white border border-gray-200 p-4 sm:p-5 hover:border-black transition-colors shadow-xs"
+                                                >
+                                                    <div className="flex items-center gap-2.5 mb-3">
+                                                        <span className="px-2.5 py-1 bg-black text-[#FACC15] text-[11px] font-black uppercase tracking-wider shrink-0">
+                                                            Ngày {dayItem.day}
+                                                        </span>
+                                                        <h4 className="text-sm font-black text-gray-900">
+                                                            {dayItem.title}
+                                                        </h4>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-gray-700 leading-relaxed">
+                                                        <div className="bg-gray-50 p-3 border border-gray-100">
+                                                            <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1">
+                                                                Buổi Sáng
+                                                            </span>
+                                                            <p>{dayItem.morning}</p>
+                                                        </div>
+                                                        <div className="bg-gray-50 p-3 border border-gray-100">
+                                                            <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1">
+                                                                Buổi Chiều
+                                                            </span>
+                                                            <p>{dayItem.afternoon}</p>
+                                                        </div>
+                                                        <div className="bg-gray-50 p-3 border border-gray-100">
+                                                            <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1">
+                                                                Buổi Tối
+                                                            </span>
+                                                            <p>{dayItem.evening}</p>
+                                                        </div>
+                                                    </div>
+
+                                                    {dayItem.tip && (
+                                                        <p className="mt-2.5 text-[11px] text-gray-600 font-medium flex items-start gap-1.5">
+                                                            <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                                                            <span>{dayItem.tip}</span>
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </section>
                                 )}
 
                                 {/* ============================== PHẦN 1: VÉ MÁY BAY ============================== */}
@@ -647,6 +932,13 @@ function AIPlannerContent() {
                                             <ArrowRight className="w-3.5 h-3.5" />
                                         </Link>
                                     </div>
+
+                                    {result.match_info?.flights?.note && (
+                                        <div className="mb-4 p-3.5 bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-start gap-2">
+                                            <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                                            <span>{result.match_info.flights.note}</span>
+                                        </div>
+                                    )}
 
                                     {result.recommended_flights && result.recommended_flights.length > 0 ? (
                                         <div className="space-y-3.5">
@@ -719,7 +1011,19 @@ function AIPlannerContent() {
                                                                 </span>
                                                                 <span className="text-[10px] text-gray-500 font-bold block">
                                                                     Còn {flight.available_seats} ghế
+                                                                    {typeof flight.estimated_roundtrip_group_cost === 'number' && (
+                                                                        <> · Khứ hồi {result.input.guests} khách: {formatCurrency(flight.estimated_roundtrip_group_cost)}</>
+                                                                    )}
                                                                 </span>
+                                                                {flight.fits_budget !== undefined && (
+                                                                    <span className={`inline-block mt-1 text-[10px] font-black uppercase px-1.5 py-0.5 ${
+                                                                        flight.fits_budget
+                                                                            ? 'bg-emerald-100 text-emerald-800'
+                                                                            : 'bg-red-100 text-red-700'
+                                                                    }`}>
+                                                                        {flight.fits_budget ? 'Vừa ngân sách' : 'Vượt ngân sách'}
+                                                                    </span>
+                                                                )}
                                                             </div>
 
                                                             <Link
@@ -758,6 +1062,13 @@ function AIPlannerContent() {
                                             <ArrowRight className="w-3.5 h-3.5" />
                                         </Link>
                                     </div>
+
+                                    {result.match_info?.tours?.note && (
+                                        <div className="mb-4 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-start gap-2">
+                                            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                            <span>{result.match_info.tours.note}</span>
+                                        </div>
+                                    )}
 
                                     {result.recommended_tours && result.recommended_tours.length > 0 ? (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -800,6 +1111,18 @@ function AIPlannerContent() {
                                                                         {tour.title}
                                                                     </h4>
                                                                 </Link>
+                                                                {tour.match_reasons && tour.match_reasons.length > 0 && (
+                                                                    <div className="flex flex-wrap gap-1 mb-2">
+                                                                        {tour.match_reasons.map((reason, idx) => (
+                                                                            <span
+                                                                                key={idx}
+                                                                                className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-1.5 py-0.5"
+                                                                            >
+                                                                                {reason}
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
                                                             </div>
 
                                                             <div className="pt-3 border-t border-gray-100 flex items-center justify-between mt-2">
@@ -807,9 +1130,16 @@ function AIPlannerContent() {
                                                                     <span className="text-[10px] text-gray-400 block font-semibold">
                                                                         Giá tour / khách
                                                                     </span>
-                                                                    <span className="text-sm font-black text-black">
+                                                                    <span className="text-sm font-black text-black block">
                                                                         {effectivePrice ? formatCurrency(effectivePrice) : 'Liên hệ'}
                                                                     </span>
+                                                                    {tour.estimated_group_cost ? (
+                                                                        <span className={`text-[10px] font-bold block ${
+                                                                            tour.fits_budget ? 'text-emerald-700' : 'text-red-600'
+                                                                        }`}>
+                                                                            Tổng {result.input.guests} khách: {formatCurrency(tour.estimated_group_cost)}
+                                                                        </span>
+                                                                    ) : null}
                                                                 </div>
 
                                                                 <Link
@@ -849,6 +1179,13 @@ function AIPlannerContent() {
                                             <ArrowRight className="w-3.5 h-3.5" />
                                         </Link>
                                     </div>
+
+                                    {result.match_info?.hotels?.note && (
+                                        <div className="mb-4 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-start gap-2">
+                                            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                            <span>{result.match_info.hotels.note}</span>
+                                        </div>
+                                    )}
 
                                     {result.recommended_hotels && result.recommended_hotels.length > 0 ? (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -913,9 +1250,16 @@ function AIPlannerContent() {
                                                                     <span className="text-[10px] text-gray-400 block font-semibold">
                                                                         Giá phòng / đêm
                                                                     </span>
-                                                                    <span className="text-sm font-black text-black">
+                                                                    <span className="text-sm font-black text-black block">
                                                                         {formatCurrency(effectivePrice)}
                                                                     </span>
+                                                                    {typeof hotel.estimated_stay_cost === 'number' && hotel.estimated_stay_cost > 0 && (
+                                                                        <span className={`text-[10px] font-bold block ${
+                                                                            hotel.fits_budget ? 'text-emerald-700' : 'text-red-600'
+                                                                        }`}>
+                                                                            {hotel.nights} đêm × {hotel.rooms_needed} phòng: {formatCurrency(hotel.estimated_stay_cost)}
+                                                                        </span>
+                                                                    )}
                                                                 </div>
 
                                                                 <Link
@@ -1036,7 +1380,7 @@ function AIPlannerContent() {
                                 </h3>
                                 <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
                                     Điền thông tin chuyến đi ở bảng bên trái và nhấn <strong>&ldquo;LẬP KẾ HOẠCH BẰNG AI&rdquo;</strong>.
-                                    Hệ thống sẽ tra cứu toàn bộ cơ sở dữ liệu thật của Natura Travel để đề xuất vé máy bay, tour, khách sạn và cẩm nang tốt nhất cho bạn!
+                                    Hệ thống sẽ tra cứu toàn bộ cơ sở dữ liệu thật của Vạn Bước Travel để đề xuất vé máy bay, tour, khách sạn và cẩm nang tốt nhất cho bạn!
                                 </p>
                             </div>
                         )}

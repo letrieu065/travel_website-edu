@@ -24,9 +24,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const google_auth_library_1 = require("google-auth-library");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const axios_1 = __importDefault(require("axios"));
-const nodemailer_1 = __importDefault(require("nodemailer"));
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const prisma_1 = __importDefault(require("../../config/prisma"));
+const mailer_1 = require("../../config/mailer");
 // (Đã thêm)
 const googleClient = new google_auth_library_1.OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 // (Đã thêm)
@@ -123,74 +123,65 @@ const loginWithFacebook = (fbAccessToken, confirmPassword) => __awaiter(void 0, 
         throw new Error(error.message || 'Lỗi xác thực với Facebook');
     }
 });
-const transporter = nodemailer_1.default.createTransport({
-    service: 'gmail',
-    auth: {
-        user: process.env.MY_GMAIL,
-        pass: process.env.GMAIL_APP_PASSWORD
-    }
-});
-const maskEmail = (email) => {
-    return email.replace(/(^.{2})(.*)(?=@)/, (_, a, b) => a + '*'.repeat(Math.max(b.length, 3)));
-};
-// (Đã thêm)
+// Gửi email OTP khôi phục mật khẩu (hạn 5 phút — đồng bộ với auth.controller.ts)
 const sendOtpEmail = (toEmail, otpCode) => __awaiter(void 0, void 0, void 0, function* () {
-    console.log("Đã gửi mã xác thực tới email " + maskEmail(toEmail));
-    try {
-        if (!process.env.MY_GMAIL || !process.env.GMAIL_APP_PASSWORD) {
-            return;
-        }
-        yield transporter.sendMail({
-            from: '"Natura Travel Support" <no-reply@naturatravel.com>',
-            to: toEmail,
-            subject: '[Natura Travel] Mã xác nhận khôi phục mật khẩu',
-            html: `<h3>Mã OTP của bạn là: <b style="color:red;">${otpCode}</b></h3><p>Mã này có hiệu lực trong vòng 5 phút.</p>`
-        });
+    if (!(0, mailer_1.isMailConfigured)()) {
+        throw new Error('Hệ thống chưa cấu hình máy chủ email gửi đi. Vui lòng liên hệ quản trị viên.');
     }
-    catch (err) {
-        console.error('Lỗi khi gửi email OTP khôi phục mật khẩu:', err);
-    }
-});
-// (Đã thêm)
-const sendRegisterOtpEmail = (toEmail, otpCode) => __awaiter(void 0, void 0, void 0, function* () {
-    console.log("Đã gửi mã xác thực tới email " + maskEmail(toEmail));
-    try {
-        if (!process.env.MY_GMAIL || !process.env.GMAIL_APP_PASSWORD) {
-            return;
-        }
-        yield transporter.sendMail({
-            from: '"Natura Travel Support" <no-reply@naturatravel.com>',
-            to: toEmail,
-            subject: '[Natura Travel] Mã xác thực đăng ký tài khoản mới',
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px; background-color: #ffffff;">
-                    <div style="text-align: center; margin-bottom: 20px;">
-                        <h2 style="color: #0f141e; font-size: 24px; font-weight: 900; letter-spacing: -0.5px; text-transform: uppercase; margin: 0;">NATURA TRAVEL</h2>
-                        <span style="font-size: 11px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #b45309;">Xác thực tài khoản mới</span>
-                    </div>
-                    <p style="color: #374151; font-size: 14px; line-height: 1.6;">
-                        Xin chào, <br />
-                        Cảm ơn bạn đã đăng ký tài khoản tại <strong>Natura Travel</strong>. Để hoàn tất kích hoạt tài khoản của bạn, vui lòng nhập mã xác thực OTP dưới đây:
-                    </p>
-                    <div style="text-align: center; margin: 28px 0;">
-                        <div style="display: inline-block; font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #0f141e; background-color: #FEF08A; padding: 14px 28px; border-radius: 8px; border: 2px dashed #CA8A04;">
-                            ${otpCode}
-                        </div>
-                    </div>
-                    <p style="color: #4b5563; font-size: 13px; line-height: 1.5;">
-                        Mã xác thực này có hiệu lực trong vòng <strong>10 phút</strong>. Vì lý do an toàn, vui lòng không chia sẻ mã này cho bất kỳ ai.
-                    </p>
-                    <hr style="border: none; border-top: 1px solid #f3f4f6; margin: 24px 0;" />
-                    <p style="color: #9ca3af; font-size: 11px; text-align: center; margin: 0;">
-                        Đây là email tự động từ hệ thống Natura Travel. © ${new Date().getFullYear()} Natura Travel Ltd. All rights reserved.
-                    </p>
+    const html = (0, mailer_1.renderEmailLayout)({
+        badge: 'Khôi phục mật khẩu',
+        bodyHtml: `
+            <p style="color: #374151; font-size: 14px; line-height: 1.6;">
+                Xin chào, <br />
+                Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>Vạn Bước Travel</strong> của bạn. Vui lòng nhập mã OTP bên dưới để tiếp tục:
+            </p>
+            <div style="text-align: center; margin: 28px 0;">
+                <div style="display: inline-block; font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #0f141e; background-color: #FEF08A; padding: 14px 28px; border-radius: 8px; border: 2px dashed #CA8A04;">
+                    ${otpCode}
                 </div>
-            `,
-        });
+            </div>
+            <p style="color: #4b5563; font-size: 13px; line-height: 1.5;">
+                Mã xác nhận này có hiệu lực trong vòng <strong>5 phút</strong>. Nếu bạn không yêu cầu khôi phục mật khẩu, vui lòng bỏ qua email này.
+            </p>
+        `,
+    });
+    yield (0, mailer_1.sendMail)({
+        to: toEmail,
+        subject: '[Vạn Bước Travel] Mã xác nhận khôi phục mật khẩu',
+        text: `Mã OTP khôi phục mật khẩu Vạn Bước Travel của bạn là: ${otpCode}. Mã có hiệu lực trong 5 phút.`,
+        html,
+    });
+    console.log('✅ Đã gửi mã OTP khôi phục mật khẩu tới email ' + (0, mailer_1.maskEmail)(toEmail));
+});
+// Gửi email OTP xác thực đăng ký tài khoản mới (hạn 5 phút — đồng bộ với auth.controller.ts)
+const sendRegisterOtpEmail = (toEmail, otpCode) => __awaiter(void 0, void 0, void 0, function* () {
+    if (!(0, mailer_1.isMailConfigured)()) {
+        throw new Error('Hệ thống chưa cấu hình máy chủ email gửi đi. Vui lòng liên hệ quản trị viên.');
     }
-    catch (err) {
-        console.error('Lỗi khi gửi mail OTP đăng ký qua Nodemailer:', err);
-    }
+    const html = (0, mailer_1.renderEmailLayout)({
+        badge: 'Xác thực tài khoản mới',
+        bodyHtml: `
+            <p style="color: #374151; font-size: 14px; line-height: 1.6;">
+                Xin chào, <br />
+                Cảm ơn bạn đã đăng ký tài khoản tại <strong>Vạn Bước Travel</strong>. Để hoàn tất kích hoạt tài khoản của bạn, vui lòng nhập mã xác thực OTP dưới đây:
+            </p>
+            <div style="text-align: center; margin: 28px 0;">
+                <div style="display: inline-block; font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #0f141e; background-color: #FEF08A; padding: 14px 28px; border-radius: 8px; border: 2px dashed #CA8A04;">
+                    ${otpCode}
+                </div>
+            </div>
+            <p style="color: #4b5563; font-size: 13px; line-height: 1.5;">
+                Mã xác thực này có hiệu lực trong vòng <strong>5 phút</strong>. Vì lý do an toàn, vui lòng không chia sẻ mã này cho bất kỳ ai.
+            </p>
+        `,
+    });
+    yield (0, mailer_1.sendMail)({
+        to: toEmail,
+        subject: '[Vạn Bước Travel] Mã xác thực đăng ký tài khoản mới',
+        text: `Mã OTP kích hoạt tài khoản Vạn Bước Travel của bạn là: ${otpCode}. Mã có hiệu lực trong 5 phút.`,
+        html,
+    });
+    console.log('✅ Đã gửi mã OTP đăng ký tới email ' + (0, mailer_1.maskEmail)(toEmail));
 });
 exports.default = {
     loginWithGoogle,

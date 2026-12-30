@@ -135,8 +135,12 @@ const UserHeader: React.FC = () => {
 
     return (
         <header className="header-nav">
-            <Link href="/" className="nav-logo">
-                NATURA TRAVEL
+            <Link href="/" className="nav-logo shrink-0" aria-label="Vạn Bước Travel">
+                <img
+                    src="/images/logo/VB_logo_fix.jpg"
+                    alt="Vạn Bước Travel"
+                    className="h-10 sm:h-11 md:h-12 w-auto object-contain"
+                />
             </Link>
 
             <nav className="nav-links">
@@ -278,7 +282,13 @@ const UserHeader: React.FC = () => {
                     <div className="w-72 h-full bg-white p-6 shadow-2xl flex flex-col justify-between overflow-y-auto">
                         <div>
                             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                                <span className="font-black text-sm uppercase tracking-wider text-black">NATURA TRAVEL</span>
+                                <Link href="/" onClick={() => setIsMobileNavOpen(false)} className="flex items-center" aria-label="Vạn Bước Travel">
+                                    <img
+                                        src="/images/logo/VB_logo_fix.jpg"
+                                        alt="Vạn Bước Travel"
+                                        className="h-10 w-auto object-contain"
+                                    />
+                                </Link>
                                 <button
                                     type="button"
                                     onClick={() => setIsMobileNavOpen(false)}

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import env from './src/config/env';
 import app from './src/index';
 import prisma, { pool } from './src/config/prisma';
+import { verifyMailConnection } from './src/config/mailer';
 
 const PORT = env.PORT || process.env.PORT || 3000;
 
@@ -12,6 +13,8 @@ const startServer = async () => {
 
     const server = app.listen(PORT, () => {
       console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
+      // Kiểm tra cấu hình SMTP / Gmail không chặn luồng khởi động
+      void verifyMailConnection();
     });
 
     let isShuttingDown = false;

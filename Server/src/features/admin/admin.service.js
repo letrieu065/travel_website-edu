@@ -13,10 +13,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const crypto_1 = __importDefault(require("crypto"));
-const nodemailer_1 = __importDefault(require("nodemailer"));
 const prisma_1 = __importDefault(require("../../config/prisma"));
 const bcrypt_1 = __importDefault(require("bcrypt"));
-const env_1 = __importDefault(require("../../config/env"));
+const mailer_1 = require("../../config/mailer");
 // (Đã thêm)
 const getPagination = (params) => {
     const page = Math.max(1, Number(params.page) || 1);
@@ -220,64 +219,48 @@ const generateRandomPassword = (length = 12) => {
 };
 // (Đã thêm)
 const sendAdminResetPasswordEmail = (params) => __awaiter(void 0, void 0, void 0, function* () {
-    const gmailUser = process.env.MY_GMAIL || env_1.default.MY_GMAIL;
-    const gmailPass = process.env.GMAIL_APP_PASSWORD || env_1.default.GMAIL_APP_PASSWORD;
-    if (!gmailUser || !gmailPass) {
-        throw new Error('Hệ thống chưa cấu hình email gửi đi (MY_GMAIL / GMAIL_APP_PASSWORD)');
+    if (!(0, mailer_1.isMailConfigured)()) {
+        throw new Error('Hệ thống chưa cấu hình email gửi đi (SMTP hoặc Gmail trong Server/.env)');
     }
-    const transporter = nodemailer_1.default.createTransport({
-        service: 'gmail',
-        auth: {
-            user: gmailUser,
-            pass: gmailPass,
-        },
-    });
     const safeName = escapeHtml(params.fullName || 'Quý khách');
     const safeEmail = escapeHtml(params.toEmail);
     const safePassword = escapeHtml(params.newPassword);
     const safeAdmin = params.adminName ? escapeHtml(params.adminName) : 'Quản trị viên hệ thống';
     const resetTime = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    yield transporter.sendMail({
-        from: `"Natura Travel Support" <${gmailUser}>`,
+    const html = (0, mailer_1.renderEmailLayout)({
+        badge: 'Thông báo đặt lại mật khẩu',
+        bodyHtml: `
+            <p style="color: #374151; font-size: 14px; line-height: 1.6;">
+                Xin chào <strong>${safeName}</strong>,
+            </p>
+            <p style="color: #374151; font-size: 14px; line-height: 1.6;">
+                Quản trị viên (<strong>${safeAdmin}</strong>) đã đặt lại mật khẩu cho tài khoản <strong>${safeEmail}</strong> trên hệ thống <strong>Vạn Bước Travel</strong> vào lúc ${escapeHtml(resetTime)}.
+            </p>
+            <div style="text-align: center; margin: 28px 0;">
+                <p style="color: #6b7280; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;">Mật khẩu mới của bạn</p>
+                <div style="display: inline-block; font-family: 'Courier New', Courier, monospace; font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #0f141e; background-color: #FEF08A; padding: 14px 24px; border-radius: 8px; border: 2px dashed #CA8A04;">
+                    ${safePassword}
+                </div>
+            </div>
+            <p style="color: #4b5563; font-size: 13px; line-height: 1.6; background-color: #f9fafb; padding: 12px 14px; border-left: 3px solid #CA8A04;">
+                <strong>Lưu ý bảo mật:</strong> Vui lòng sử dụng mật khẩu trên để đăng nhập và đổi sang mật khẩu cá nhân mới trong phần hồ sơ tài khoản ngay sau khi truy cập. Không chia sẻ mật khẩu này với bất kỳ ai.
+            </p>
+        `,
+    });
+    yield (0, mailer_1.sendMail)({
         to: params.toEmail,
-        subject: '[Natura Travel] Mật khẩu tài khoản của bạn đã được đặt lại',
+        subject: '[Vạn Bước Travel] Mật khẩu tài khoản của bạn đã được đặt lại',
         text: [
             `Xin chào ${params.fullName || 'Quý khách'},`,
             '',
-            `Quản trị viên (${params.adminName || 'Hệ thống'}) đã đặt lại mật khẩu cho tài khoản Natura Travel (${params.toEmail}) vào lúc ${resetTime}.`,
+            `Quản trị viên (${params.adminName || 'Hệ thống'}) đã đặt lại mật khẩu cho tài khoản Vạn Bước Travel (${params.toEmail}) vào lúc ${resetTime}.`,
             `Mật khẩu mới của bạn là: ${params.newPassword}`,
             '',
             'Vì lý do bảo mật, vui lòng đăng nhập và đổi lại mật khẩu cá nhân ngay sau khi truy cập.',
             'Trân trọng,',
-            'Natura Travel Support',
+            'Vạn Bước Travel Support (support@vanbuoc.id.vn)',
         ].join('\n'),
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px; background-color: #ffffff;">
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <h2 style="color: #0f141e; font-size: 24px; font-weight: 900; letter-spacing: -0.5px; text-transform: uppercase; margin: 0;">NATURA TRAVEL</h2>
-                    <span style="font-size: 11px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #b45309;">Thông báo đặt lại mật khẩu</span>
-                </div>
-                <p style="color: #374151; font-size: 14px; line-height: 1.6;">
-                    Xin chào <strong>${safeName}</strong>,
-                </p>
-                <p style="color: #374151; font-size: 14px; line-height: 1.6;">
-                    Quản trị viên (<strong>${safeAdmin}</strong>) đã đặt lại mật khẩu cho tài khoản <strong>${safeEmail}</strong> trên hệ thống <strong>Natura Travel</strong> vào lúc ${escapeHtml(resetTime)}.
-                </p>
-                <div style="text-align: center; margin: 28px 0;">
-                    <p style="color: #6b7280; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;">Mật khẩu mới của bạn</p>
-                    <div style="display: inline-block; font-family: 'Courier New', Courier, monospace; font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #0f141e; background-color: #FEF08A; padding: 14px 24px; border-radius: 8px; border: 2px dashed #CA8A04;">
-                        ${safePassword}
-                    </div>
-                </div>
-                <p style="color: #4b5563; font-size: 13px; line-height: 1.6; background-color: #f9fafb; padding: 12px 14px; border-left: 3px solid #CA8A04;">
-                    <strong>Lưu ý bảo mật:</strong> Vui lòng sử dụng mật khẩu trên để đăng nhập và đổi sang mật khẩu cá nhân mới trong phần hồ sơ tài khoản ngay sau khi truy cập. Không chia sẻ mật khẩu này với bất kỳ ai.
-                </p>
-                <hr style="border: none; border-top: 1px solid #f3f4f6; margin: 24px 0;" />
-                <p style="color: #9ca3af; font-size: 11px; text-align: center; margin: 0;">
-                    Đây là email tự động từ hệ thống Natura Travel. &copy; ${new Date().getFullYear()} Natura Travel Ltd. All rights reserved.
-                </p>
-            </div>
-        `,
+        html,
     });
 });
 // (Đã thêm)
@@ -316,10 +299,8 @@ const resetUserPassword = (id, options) => __awaiter(void 0, void 0, void 0, fun
     if (!user.email) {
         throw new Error('Người dùng chưa có địa chỉ email để gửi mật khẩu mới');
     }
-    const gmailUser = process.env.MY_GMAIL || env_1.default.MY_GMAIL;
-    const gmailPass = process.env.GMAIL_APP_PASSWORD || env_1.default.GMAIL_APP_PASSWORD;
-    if (!gmailUser || !gmailPass) {
-        throw new Error('Hệ thống chưa cấu hình email gửi đi (MY_GMAIL / GMAIL_APP_PASSWORD)');
+    if (!(0, mailer_1.isMailConfigured)()) {
+        throw new Error('Hệ thống chưa cấu hình email gửi đi (SMTP hoặc Gmail trong Server/.env)');
     }
     const previousPasswordHash = user.password_hash;
     const newPasswordHash = yield bcrypt_1.default.hash(plainPassword, 10);

@@ -17,7 +17,7 @@ const DEFAULT_FAQS = [
     {
         id: 'faq_1',
         question: 'Tôi có thể thanh toán bằng những phương thức nào?',
-        answer: 'Natura Travel hỗ trợ thanh toán qua Ví điện tử MoMo, Chuyển khoản Ngân hàng (VietQR / Internet Banking) và hỗ trợ hồ sơ vay/trả góp du lịch.',
+        answer: 'Vạn Bước Travel hỗ trợ thanh toán qua Ví điện tử MoMo, Chuyển khoản Ngân hàng (VietQR / Internet Banking) và hỗ trợ hồ sơ vay/trả góp du lịch.',
     },
     {
         id: 'faq_2',
@@ -27,7 +27,7 @@ const DEFAULT_FAQS = [
     {
         id: 'faq_3',
         question: 'Đặt Combo Tour + Khách sạn + Vé máy bay có ưu đãi gì không?',
-        answer: 'Khi đặt Combo trọn gói tại Natura Travel, hệ thống sẽ tự động áp dụng mức ưu đãi giảm từ 10% - 15% so với đặt lẻ từng dịch vụ.',
+        answer: 'Khi đặt Combo trọn gói tại Vạn Bước Travel, hệ thống sẽ tự động áp dụng mức ưu đãi giảm từ 10% - 15% so với đặt lẻ từng dịch vụ.',
     },
     {
         id: 'faq_4',
@@ -46,7 +46,7 @@ const sendMessage = (input) => __awaiter(void 0, void 0, void 0, function* () {
         },
     });
     const lower = input.message.toLowerCase();
-    let botReply = 'Xin chào! Tôi là trợ lý ảo Natura Travel. Tôi có thể tư vấn tour, khách sạn, vé máy bay, combo ưu đãi hoặc giải đáp về thanh toán và bảo hiểm cho bạn.';
+    let botReply = 'Xin chào! Tôi là trợ lý ảo Vạn Bước Travel. Tôi có thể tư vấn tour, khách sạn, vé máy bay, combo ưu đãi hoặc giải đáp về thanh toán và bảo hiểm cho bạn.';
     let suggestedTours = [];
     if (lower.includes('tour') || lower.includes('du lịch') || lower.includes('đi chơi')) {
         suggestedTours = yield prisma_1.default.tours.findMany({
@@ -55,7 +55,7 @@ const sendMessage = (input) => __awaiter(void 0, void 0, void 0, function* () {
             select: { id: true, title: true, destination: true, duration: true },
         });
         botReply =
-            'Hiện tại Natura Travel đang có nhiều tour nổi bật và ưu đãi hấp dẫn. Bạn có thể tham khảo các tour gợi ý bên dưới hoặc dùng tính năng AI Sinh lịch trình nhé!';
+            'Hiện tại Vạn Bước Travel đang có nhiều tour nổi bật và ưu đãi hấp dẫn. Bạn có thể tham khảo các tour gợi ý bên dưới hoặc dùng tính năng AI Sinh lịch trình nhé!';
     }
     else if (lower.includes('thanh toán') || lower.includes('momo') || lower.includes('chuyển khoản')) {
         botReply = DEFAULT_FAQS[0].answer;
@@ -68,7 +68,7 @@ const sendMessage = (input) => __awaiter(void 0, void 0, void 0, function* () {
     }
     else if (lower.includes('vay') || lower.includes('trả góp')) {
         botReply =
-            'Natura Travel có hỗ trợ gói Vay đi du lịch / trả góp linh hoạt. Bạn có thể đăng ký hồ sơ ngay ở bước thanh toán hoặc mục Hỗ trợ tài chính.';
+            'Vạn Bước Travel có hỗ trợ gói Vay đi du lịch / trả góp linh hoạt. Bạn có thể đăng ký hồ sơ ngay ở bước thanh toán hoặc mục Hỗ trợ tài chính.';
     }
     // Lưu phản hồi bot vào PostgreSQL
     const botRecord = yield prisma_1.default.chat_history.create({

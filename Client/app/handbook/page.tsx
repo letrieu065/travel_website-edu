@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE HANDBOOK - CẨM NANG DU LỊCH NATURA TRAVEL
+ * MODULE HANDBOOK - CẨM NANG DU LỊCH VẠN BƯỚC TRAVEL
  * ============================================================================
  * - Nạp dữ liệu tự động trực tiếp từ Database Supabase qua API Backend (/api/v1/handbook)
  * - 1 thanh lọc danh mục duy nhất: Tất cả cẩm nang / Hành lý / Ẩm thực / Kỹ năng & mẹo hay

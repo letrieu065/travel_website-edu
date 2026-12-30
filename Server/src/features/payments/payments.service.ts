@@ -11,12 +11,18 @@
  */
 
 import prisma from '../../config/prisma';
-import nodemailer from 'nodemailer';
+import {
+    escapeHtml,
+    isMailConfigured,
+    MAIL_ADDRESSES,
+    renderEmailLayout,
+    sendMail,
+} from '../../config/mailer';
 
 /* ============================== TYPES ============================== */
 
 /**
- * Các phương thức thanh toán được hỗ trợ trong hệ thống Natura Travel
+ * Các phương thức thanh toán được hỗ trợ trong hệ thống Vạn Bước Travel
  */
 export type PaymentMethod = 'momo' | 'bank_transfer' | 'vnpay' | 'f88_loan' | 'vietqr';
 
@@ -30,33 +36,38 @@ export interface CreatePaymentData {
 }
 
 /**
- * Gửi email tự động xác nhận đặt chỗ và hóa đơn thanh toán qua Nodemailer (Gmail SMTP)
- * // (Đã thêm)
+ * Gửi email tự động xác nhận đặt chỗ và hóa đơn thanh toán qua Mailer tập trung
  */
 const sendConfirmationEmail = async (toEmail: string, bookingId: string, amount: number, method: string) => {
-    if (!process.env.MY_GMAIL || !process.env.GMAIL_APP_PASSWORD) return;
+    if (!isMailConfigured()) {
+        console.warn('⚠️  Bỏ qua gửi email xác nhận thanh toán do chưa cấu hình Mailer.');
+        return;
+    }
 
     try {
-        const transporter = nodemailer.createTransport({
-            service: 'gmail',
-            auth: {
-                user: process.env.MY_GMAIL,
-                pass: process.env.GMAIL_APP_PASSWORD,
-            },
+        const html = renderEmailLayout({
+            badge: 'Xác nhận thanh toán thành công',
+            bodyHtml: `
+                <p style="color: #374151; font-size: 14px; line-height: 1.6;">
+                    Cảm ơn bạn đã đặt dịch vụ tại <strong>Vạn Bước Travel</strong>. Giao dịch của bạn đã được xác nhận thành công!
+                </p>
+                <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 20px 0; font-size: 14px; color: #1f2937;">
+                    <p style="margin: 0 0 8px;"><strong>Mã đơn hàng:</strong> ${escapeHtml(bookingId)}</p>
+                    <p style="margin: 0 0 8px;"><strong>Số tiền thanh toán:</strong> ${amount.toLocaleString('vi-VN')} VND</p>
+                    <p style="margin: 0;"><strong>Phương thức:</strong> ${escapeHtml(method)}</p>
+                </div>
+                <p style="color: #4b5563; font-size: 13px; line-height: 1.5;">
+                    Nếu bạn cần điều chỉnh lịch trình hoặc xuất hóa đơn, vui lòng phản hồi trực tiếp email này để bộ phận CSKH (<strong>${MAIL_ADDRESSES.cskh}</strong>) hỗ trợ ngay.
+                </p>
+            `,
         });
 
-        await transporter.sendMail({
-            from: '"Natura Travel Support" <no-reply@naturatravel.com>',
+        await sendMail({
             to: toEmail,
-            subject: `[Natura Travel] Xác nhận thanh toán thành công đơn #${bookingId.slice(0, 8)}`,
-            html: `
-                <h2>Thanh toán thành công!</h2>
-                <p>Cảm ơn bạn đã đặt dịch vụ tại Natura Travel.</p>
-                <p><strong>Mã đơn hàng:</strong> ${bookingId}</p>
-                <p><strong>Số tiền:</strong> ${amount.toLocaleString('vi-VN')} VND</p>
-                <p><strong>Phương thức:</strong> ${method}</p>
-                <p>Chúc bạn có một chuyến đi tuyệt vời!</p>
-            `,
+            replyTo: MAIL_ADDRESSES.cskh,
+            subject: `[Vạn Bước Travel] Xác nhận thanh toán thành công đơn #${bookingId.slice(0, 8)}`,
+            text: `Thanh toán thành công đơn #${bookingId} tại Vạn Bước Travel. Số tiền: ${amount.toLocaleString('vi-VN')} VND. Phương thức: ${method}.`,
+            html,
         });
     } catch (err) {
         console.error('Lỗi gửi mail xác nhận thanh toán:', err);

@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE TOURS - DETAIL PAGE (Trang Chi Tiết Tour Du Lịch Natura Travel)
+ * MODULE TOURS - DETAIL PAGE (Trang Chi Tiết Tour Du Lịch Vạn Bước Travel)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Hiển thị toàn cảnh tour du lịch: Gallery ảnh, hành trình di chuyển, dịch vụ đi kèm.
@@ -219,7 +219,7 @@ function TourDetailContent({
                 departure_id: selectedDepartureId || '',
                 guests: String(passengerCount),
                 price: String(totalPrice),
-                title: tour?.title || 'Tour du lịch Natura Travel',
+                title: tour?.title || 'Tour du lịch Vạn Bước Travel',
             });
 
             setBookingSuccess(true);

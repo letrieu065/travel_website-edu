@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * MODULE HOMEPAGE - NATURA TRAVEL (Trang Chủ Phong Cách Tạp Chí Lonely Planet)
+ * MODULE HOMEPAGE - VẠN BƯỚC TRAVEL (Trang Chủ Phong Cách Tạp Chí Lonely Planet)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Trải nghiệm trang chủ đẳng cấp phong cách Lonely Planet: Typography đậm nét, Editorial Stories.
@@ -154,7 +154,7 @@ export default async function HomePage() {
             <section className="relative min-h-[85vh] flex flex-col justify-between overflow-hidden text-white">
                 <Image
                     src="/images/headers/natura-travel.jpg"
-                    alt="Natura Travel - Khám phá thế giới theo cách của bạn"
+                    alt="Vạn Bước Travel - Khám phá thế giới theo cách của bạn"
                     fill
                     priority
                     quality={95}
@@ -165,17 +165,17 @@ export default async function HomePage() {
                 <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/25 to-transparent" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
 
-                <div className="max-w-7xl mx-auto px-6 pt-24 md:pt-32 pb-16 w-full flex-1 flex flex-col justify-center relative z-10">
+                <div className="max-w-7xl mx-auto px-6 pt-10 sm:pt-12 md:pt-14 pb-16 w-full flex-1 flex flex-col justify-start relative z-10">
                     <div className="max-w-3xl">
                         <h1 className="text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight leading-[0.95] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
                             Khám Phá Thế Giới Theo Cách Của Bạn
                         </h1>
-                        <p className="mt-5 text-base sm:text-lg text-gray-100 max-w-2xl leading-relaxed font-medium line-clamp-2 sm:line-clamp-3 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+                        <p className="mt-4 text-base sm:text-lg text-gray-100 max-w-2xl leading-relaxed font-medium line-clamp-2 sm:line-clamp-3 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
                             {formatTourSummary(heroTour?.description, 160) ||
-                                'Natura Travel mang đến những hành trình nguyên bản, tour du lịch trọn gói và cẩm nang khám phá đích thực từ các chuyên gia bản địa.'}
+                                'Vạn Bước Travel mang đến những hành trình nguyên bản, tour du lịch trọn gói và cẩm nang khám phá đích thực từ các chuyên gia bản địa.'}
                         </p>
 
-                        <div className="mt-8 flex flex-wrap items-center gap-4">
+                        <div className="mt-6 flex flex-wrap items-center gap-4">
                             {heroTour ? (
                                 <Link
                                     href={`/tours/${heroTour.id}`}
@@ -195,7 +195,7 @@ export default async function HomePage() {
                                 href="/about-us"
                                 className="inline-flex items-center border border-white/60 hover:bg-white/10 px-8 py-4 text-xs font-black uppercase tracking-widest text-white transition-colors"
                             >
-                                Về Natura Travel
+                                Về Vạn Bước Travel
                             </Link>
                         </div>
                     </div>
@@ -461,7 +461,7 @@ export default async function HomePage() {
                         <div className="max-w-2xl">
                             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[#FACC15] text-[10px] sm:text-[11px] font-black uppercase tracking-widest mb-2.5 shadow-sm">
                                 <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" />
-                                <span>Trợ Lý Độc Quyền Natura Travel</span>
+                                <span>Trợ Lý Độc Quyền Vạn Bước Travel</span>
                             </div>
 
                             <h2 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-white mb-2 leading-tight drop-shadow-md">
@@ -496,14 +496,14 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* 6. Why Travel with Natura Travel (Brand Values) */}
+            {/* 6. Why Travel with Vạn Bước Travel (Brand Values) */}
             <section className="max-w-7xl mx-auto px-6 py-20">
                 <div className="text-center max-w-2xl mx-auto mb-16">
                     <span className="text-xs font-black uppercase tracking-[0.2em] text-[#FACC15] bg-black px-3 py-1 inline-block mb-3">
                         Giá Trị Cốt Lõi
                     </span>
                     <h2 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-gray-900">
-                        Vì Sao Chọn Natura Travel?
+                        Vì Sao Chọn Vạn Bước Travel?
                     </h2>
                     <p className="mt-3 text-sm text-gray-600">
                         Chúng tôi tin rằng du lịch là cầu nối gắn kết con người với vẻ đẹp thiên nhiên và những nền văn hóa độc đáo.
