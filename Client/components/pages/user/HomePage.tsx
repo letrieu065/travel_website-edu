@@ -144,9 +144,6 @@ export default async function HomePage() {
     ]);
 
     const heroTour = featured[0];
-    const heroImage =
-        heroTour?.images?.[0] ||
-        'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?q=80&w=1920&auto=format&fit=crop';
 
     return (
         <div className="w-full pb-0 bg-white">

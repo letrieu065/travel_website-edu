@@ -313,39 +313,47 @@ function AIPlannerContent() {
 
     // Khôi phục dữ liệu đã lập trước đó từ sessionStorage khi quay lại trang (KHÔNG tự gọi lại API)
     useEffect(() => {
-        try {
-            const raw = sessionStorage.getItem(AI_PLANNER_STORAGE_KEY);
-            if (raw) {
-                const saved = JSON.parse(raw);
-                const hasUrlParams = Boolean(
-                    searchParams.get('departure') ||
-                    searchParams.get('departure_location') ||
-                    searchParams.get('destination') ||
-                    searchParams.get('guests') ||
-                    searchParams.get('days') ||
-                    searchParams.get('budget')
-                );
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled) return;
+            try {
+                const raw = sessionStorage.getItem(AI_PLANNER_STORAGE_KEY);
+                if (raw) {
+                    const saved = JSON.parse(raw);
+                    const hasUrlParams = Boolean(
+                        searchParams.get('departure') ||
+                        searchParams.get('departure_location') ||
+                        searchParams.get('destination') ||
+                        searchParams.get('guests') ||
+                        searchParams.get('days') ||
+                        searchParams.get('budget')
+                    );
 
-                if (!hasUrlParams) {
-                    if (typeof saved.departure === 'string') setDeparture(saved.departure);
-                    if (typeof saved.destination === 'string') setDestination(saved.destination);
-                    if (typeof saved.guests === 'number') setGuests(Math.max(1, Math.min(30, saved.guests)));
-                    if (typeof saved.days === 'number') setDays(Math.max(1, Math.min(14, saved.days)));
-                    if (typeof saved.budget === 'number') setBudget(Math.max(0, saved.budget));
+                    if (!hasUrlParams) {
+                        if (typeof saved.departure === 'string') setDeparture(saved.departure);
+                        if (typeof saved.destination === 'string') setDestination(saved.destination);
+                        if (typeof saved.guests === 'number') setGuests(Math.max(1, Math.min(30, saved.guests)));
+                        if (typeof saved.days === 'number') setDays(Math.max(1, Math.min(14, saved.days)));
+                        if (typeof saved.budget === 'number') setBudget(Math.max(0, saved.budget));
+                    }
+                    if (Array.isArray(saved.selectedInterests)) {
+                        setSelectedInterests(saved.selectedInterests);
+                    }
+                    if (saved.result) {
+                        setResult(saved.result);
+                        setHasSubmitted(Boolean(saved.hasSubmitted));
+                    }
                 }
-                if (Array.isArray(saved.selectedInterests)) {
-                    setSelectedInterests(saved.selectedInterests);
-                }
-                if (saved.result) {
-                    setResult(saved.result);
-                    setHasSubmitted(Boolean(saved.hasSubmitted));
-                }
+            } catch (err) {
+                console.warn('Không thể khôi phục trạng thái AI Planner:', err);
+            } finally {
+                setIsHydrated(true);
             }
-        } catch (err) {
-            console.warn('Không thể khôi phục trạng thái AI Planner:', err);
-        } finally {
-            setIsHydrated(true);
-        }
+        });
+
+        return () => {
+            cancelled = true;
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

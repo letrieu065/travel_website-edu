@@ -43,8 +43,10 @@ export default function Footer() {
             }
             setIsSubscribed(true);
             setNewsletterEmail('');
-        } catch (err: any) {
-            setNewsletterError(err?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
+        } catch (err: unknown) {
+            setNewsletterError(
+                err instanceof Error ? err.message : 'Không thể kết nối máy chủ. Vui lòng thử lại sau.'
+            );
         } finally {
             setIsSubmitting(false);
         }

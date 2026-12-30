@@ -61,8 +61,10 @@ export default function AboutUsPage() {
             }
             setIsSent(true);
             setContactForm({ name: '', phone: '', email: '', message: '' });
-        } catch (err: any) {
-            setSubmitError(err?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
+        } catch (err: unknown) {
+            setSubmitError(
+                err instanceof Error ? err.message : 'Không thể kết nối máy chủ. Vui lòng thử lại sau.'
+            );
         } finally {
             setIsSubmitting(false);
         }
