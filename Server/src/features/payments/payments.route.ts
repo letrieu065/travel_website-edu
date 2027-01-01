@@ -4,8 +4,11 @@ import { authenticate } from '../../middleware/auth.middleware';
 
 const router = express.Router();
 
-// Webhook không dùng auth JWT của user (xác thực qua chữ ký cổng thanh toán)
+// Webhook không dùng auth JWT của user (xác thực qua chữ ký cổng thanh toán / API Key)
 router.post('/webhook', paymentsController.handlePaymentWebhook);
+router.post('/sepay-webhook', paymentsController.handleSepayWebhook);
+router.get('/vnpay-ipn', paymentsController.handleVnpayIpn);
+router.post('/momo-ipn', paymentsController.handleMomoIpn);
 
 router.post('/create', authenticate, paymentsController.createPayment);
 router.get('/my-payments', authenticate, paymentsController.getMyPayments);

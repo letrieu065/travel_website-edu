@@ -45,7 +45,27 @@ export const env = {
   MY_GMAIL: (process.env.MY_GMAIL || '').trim(),
   GMAIL_APP_PASSWORD: (process.env.GMAIL_APP_PASSWORD || '').trim(),
 
-  PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET || '',
+  PAYMENT_WEBHOOK_SECRET: (process.env.PAYMENT_WEBHOOK_SECRET || '').trim(),
+
+  // === Cấu hình SePay / VietQR ===
+  SEPAY_BANK_CODE: (process.env.SEPAY_BANK_CODE || '').trim(),
+  SEPAY_BANK_ACCOUNT: (process.env.SEPAY_BANK_ACCOUNT || '').trim(),
+  SEPAY_ACCOUNT_NAME: (process.env.SEPAY_ACCOUNT_NAME || '').trim(),
+  SEPAY_API_KEY: (process.env.SEPAY_API_KEY || '').trim(),
+
+  // === Cấu hình VNPay Sandbox ===
+  VNP_URL: (process.env.VNP_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html').trim(),
+  VNP_TMN_CODE: (process.env.VNP_TMN_CODE || '').trim(),
+  VNP_HASH_SECRET: (process.env.VNP_HASH_SECRET || '').trim(),
+  VNP_RETURN_URL: (process.env.VNP_RETURN_URL || 'http://localhost:5173/checkout/success').trim(),
+
+  // === Cấu hình MoMo Sandbox ===
+  MOMO_API_URL: (process.env.MOMO_API_URL || 'https://test-payment.momo.vn/v2/gateway/api/create').trim(),
+  MOMO_PARTNER_CODE: (process.env.MOMO_PARTNER_CODE || '').trim(),
+  MOMO_ACCESS_KEY: (process.env.MOMO_ACCESS_KEY || '').trim(),
+  MOMO_SECRET_KEY: (process.env.MOMO_SECRET_KEY || '').trim(),
+  MOMO_REDIRECT_URL: (process.env.MOMO_REDIRECT_URL || 'http://localhost:5173/checkout/success').trim(),
+  MOMO_IPN_URL: (process.env.MOMO_IPN_URL || '').trim(),
 
   // === Cấu hình Google Gemini AI ===
   GEMINI_API_KEY: (process.env.GEMINI_API_KEY || '').trim(),

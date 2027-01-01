@@ -74,14 +74,14 @@ const extractUserId = (req: Request): string => {
  * Khởi tạo giao dịch thanh toán mới cho đơn đặt chỗ
  * - Endpoint: POST /api/v1/payments/create
  * - Body: { booking_id: string, payment_method: PaymentMethod }
- * - Hỗ trợ: 'vietqr', 'momo', 'bank_transfer', 'vnpay', 'f88_loan'
+ * - Hỗ trợ: 'vietqr', 'momo', 'bank_transfer', 'vnpay'
  * // (Đã thêm)
  */
 const createPayment = async (req: Request, res: Response) => {
     try {
         const userId = extractUserId(req);
         const { booking_id, payment_method } = req.body;
-        const validMethods: PaymentMethod[] = ['vietqr', 'momo', 'bank_transfer', 'vnpay', 'f88_loan'];
+        const validMethods: PaymentMethod[] = ['vietqr', 'momo', 'bank_transfer', 'vnpay'];
         if (!booking_id || !payment_method) {
             return res.status(400).json({
                 status: 'error',
@@ -116,7 +116,13 @@ const createPayment = async (req: Request, res: Response) => {
  */
 const handlePaymentWebhook = async (req: Request, res: Response) => {
     try {
-        const webhookSecret = process.env.PAYMENT_WEBHOOK_SECRET || 'natura_payment_webhook_secret_2026';
+        const webhookSecret = env.PAYMENT_WEBHOOK_SECRET;
+        if (!webhookSecret) {
+            return res.status(500).json({
+                status: 'error',
+                message: 'Chưa cấu hình PAYMENT_WEBHOOK_SECRET trong file .env',
+            });
+        }
         const signatureHeader = (req.headers['x-webhook-secret'] || req.headers['x-signature']) as string | undefined;
 
         if (!signatureHeader || typeof signatureHeader !== 'string') {
@@ -148,6 +154,77 @@ const handlePaymentWebhook = async (req: Request, res: Response) => {
             return res.status(404).json({ status: 'error', message: error.message });
         }
         return handleControllerError(res, error, 'Lỗi khi xử lý webhook thanh toán');
+    }
+};
+
+/**
+ * Xử lý Webhook biến động số dư từ SePay (VietQR - Sacombank)
+ * - Endpoint: POST /api/v1/payments/sepay-webhook
+ * - Header: Authorization: Apikey <SEPAY_API_KEY>
+ */
+const handleSepayWebhook = async (req: Request, res: Response) => {
+    try {
+        const apiKey = env.SEPAY_API_KEY;
+        if (!apiKey) {
+            return res.status(500).json({
+                success: false,
+                message: 'Chưa cấu hình SEPAY_API_KEY trong file .env',
+            });
+        }
+
+        const authHeader = (req.headers.authorization || '').trim();
+        const match = authHeader.match(/^Apikey\s+(.+)$/i);
+        const providedKey = match ? match[1].trim() : '';
+
+        const providedBuffer = Buffer.from(providedKey);
+        const expectedBuffer = Buffer.from(apiKey);
+
+        if (
+            !providedKey ||
+            providedBuffer.length !== expectedBuffer.length ||
+            !crypto.timingSafeEqual(providedBuffer, expectedBuffer)
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: 'API Key SePay không hợp lệ',
+            });
+        }
+
+        const result = await paymentsService.processSepayWebhook(req.body || {});
+        return res.status(200).json({ success: true, ...result });
+    } catch (error) {
+        return handleControllerError(res, error, 'Lỗi khi xử lý webhook SePay');
+    }
+};
+
+/**
+ * Xử lý IPN từ VNPay Sandbox (Server-to-Server GET request)
+ * - Endpoint: GET /api/v1/payments/vnpay-ipn
+ */
+const handleVnpayIpn = async (req: Request, res: Response) => {
+    try {
+        const result = await paymentsService.processVnpayIpn(req.query as Record<string, any>);
+        return res.status(200).json(result);
+    } catch (error) {
+        console.error('Lỗi khi xử lý IPN VNPay:', error);
+        return res.status(200).json({ RspCode: '99', Message: 'Unknown error' });
+    }
+};
+
+/**
+ * Xử lý IPN từ MoMo Sandbox v2 (Server-to-Server POST request)
+ * - Endpoint: POST /api/v1/payments/momo-ipn
+ */
+const handleMomoIpn = async (req: Request, res: Response) => {
+    try {
+        const result = await paymentsService.processMomoIpn(req.body || {});
+        if (result.invalid_signature) {
+            return res.status(401).json({ status: 'error', message: 'Chữ ký MoMo không hợp lệ' });
+        }
+        return res.status(204).send();
+    } catch (error) {
+        console.error('Lỗi khi xử lý IPN MoMo:', error);
+        return res.status(500).json({ status: 'error', message: 'Lỗi xử lý IPN MoMo' });
     }
 };
 
@@ -211,6 +288,9 @@ const requestRefund = async (req: Request, res: Response) => {
 export default {
     createPayment,
     handlePaymentWebhook,
+    handleSepayWebhook,
+    handleVnpayIpn,
+    handleMomoIpn,
     getMyPayments,
     getPaymentStatus,
     requestRefund,

@@ -47,8 +47,6 @@ function CheckoutSuccessContent() {
                 return 'Ví điện tử MoMo';
             case 'vnpay':
                 return 'Cổng VNPAY / Thẻ thanh toán';
-            case 'f88_loan':
-                return 'Trả góp du lịch Vạn Bước Financial';
             default:
                 return 'Thanh toán trực tuyến';
         }

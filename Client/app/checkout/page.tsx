@@ -6,7 +6,7 @@
  * ============================================================================
  * Chịu trách nhiệm:
  * - Thu thập thông tin khách hàng đại diện đặt chỗ (họ tên, email, điện thoại).
- * - Cung cấp 4 phương thức thanh toán linh hoạt: VietQR, Ví MoMo, VNPAY/Thẻ, Trả góp F88.
+ * - Cung cấp 3 phương thức thanh toán linh hoạt: VietQR, Ví MoMo, VNPAY/Thẻ.
  * - Khởi tạo đồng thời đơn đặt chỗ và giao dịch thanh toán trong hệ thống.
  * - Hiển thị popup quét mã VietQR tự động điền tiền và nội dung chuyển khoản.
  * - Kết nối trực tiếp API Backend: POST /api/v1/bookings & POST /api/v1/payments/create
@@ -24,7 +24,6 @@ import {
     CheckCircle2,
     AlertCircle,
     ArrowLeft,
-    Clock,
     Sparkles,
     User,
     Mail,
@@ -35,7 +34,7 @@ import type { RootState } from '@/redux/store';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3600';
 
-type PaymentMethodType = 'bank_transfer' | 'momo' | 'vnpay' | 'f88_loan';
+type PaymentMethodType = 'bank_transfer' | 'momo' | 'vnpay';
 
 // (Đã thêm)
 const formatCurrency = (amount: number): string => {
@@ -259,11 +258,11 @@ function CheckoutContent() {
             const paymentJson = await paymentRes.json();
 
             if (paymentMethod === 'bank_transfer') {
-                const qrUrl =
-                    paymentJson.payment_url ||
-                    `https://img.vietqr.io/image/MB-0000000000-compact2.png?amount=${createdBooking.total_price}&addInfo=${paymentJson.transaction_id || bookingId.slice(0, 8)}`;
+                if (!paymentJson.payment_url) {
+                    throw new Error(paymentJson.message || 'Không thể tạo mã QR thanh toán');
+                }
                 setQrData({
-                    qrUrl,
+                    qrUrl: paymentJson.payment_url,
                     bookingId,
                     amount: Number(createdBooking.total_price),
                     transactionId: paymentJson.transaction_id || `TXN_${Date.now()}`,
@@ -499,35 +498,6 @@ function CheckoutContent() {
                                         </div>
                                         <p className="text-[11px] text-gray-500 mt-1">
                                             Hỗ trợ thẻ ATM nội địa 40+ ngân hàng Việt Nam và thẻ quốc tế Visa / Mastercard / JCB.
-                                        </p>
-                                    </div>
-                                </label>
-
-                                {/* Option 4: Installment / Loan */}
-                                <label
-                                    className={`flex items-start gap-4 p-4 border cursor-pointer transition-all ${
-                                        paymentMethod === 'f88_loan'
-                                            ? 'border-black bg-yellow-50/20 ring-1 ring-black'
-                                            : 'border-gray-200 hover:border-gray-400 bg-white'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="payment_method"
-                                        value="f88_loan"
-                                        checked={paymentMethod === 'f88_loan'}
-                                        onChange={() => setPaymentMethod('f88_loan')}
-                                        className="mt-1"
-                                    />
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <Clock className="w-4 h-4 text-emerald-600" />
-                                            <span className="text-xs font-black uppercase tracking-wide text-gray-900">
-                                                Du Lịch Trước - Trả Góp Sau (Hỗ Trợ Tài Chính)
-                                            </span>
-                                        </div>
-                                        <p className="text-[11px] text-gray-500 mt-1">
-                                            Dành cho các chuyến đi dài ngày với hình thức trả góp linh hoạt lãi suất thấp.
                                         </p>
                                     </div>
                                 </label>

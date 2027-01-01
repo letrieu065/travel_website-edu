@@ -11,6 +11,9 @@
  */
 
 import prisma from '../../config/prisma';
+import crypto from 'crypto';
+import axios from 'axios';
+import env from '../../config/env';
 import {
     escapeHtml,
     isMailConfigured,
@@ -19,12 +22,35 @@ import {
     sendMail,
 } from '../../config/mailer';
 
+/**
+ * Định dạng thời gian theo múi giờ Việt Nam (UTC+7) chuẩn VNPay: YYYYMMDDHHmmss
+ */
+const formatVnpayDate = (date: Date = new Date()): string => {
+    const vnTime = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+    return vnTime.toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+};
+
+/**
+ * Sắp xếp object theo alphabet key và tạo chuỗi ký chuẩn VNPay v2.1.0
+ */
+const buildVnpaySignData = (params: Record<string, string | number>): string => {
+    return Object.keys(params)
+        .filter((k) => params[k] !== undefined && params[k] !== null && String(params[k]) !== '')
+        .sort()
+        .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(String(params[k])).replace(/%20/g, '+')}`)
+        .join('&');
+};
+
+const signVnpayData = (signData: string, secret: string): string => {
+    return crypto.createHmac('sha512', secret).update(Buffer.from(signData, 'utf-8')).digest('hex');
+};
+
 /* ============================== TYPES ============================== */
 
 /**
  * Các phương thức thanh toán được hỗ trợ trong hệ thống Vạn Bước Travel
  */
-export type PaymentMethod = 'momo' | 'bank_transfer' | 'vnpay' | 'f88_loan' | 'vietqr';
+export type PaymentMethod = 'momo' | 'bank_transfer' | 'vnpay' | 'vietqr';
 
 /**
  * Dữ liệu yêu cầu khởi tạo thanh toán
@@ -121,27 +147,95 @@ const createPayment = async (data: CreatePaymentData) => {
         });
     }
 
-    // Sinh mã QR VietQR hoặc đường dẫn cổng thanh toán Sandbox chuẩn
+    // Sinh mã QR VietQR (SePay) hoặc đường dẫn cổng thanh toán Sandbox từ biến môi trường
     let paymentUrl: string | null = null;
     if (data.payment_method === 'vnpay') {
-        const vnpUrl = new URL('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
-        vnpUrl.searchParams.set('vnp_Version', '2.1.0');
-        vnpUrl.searchParams.set('vnp_Command', 'pay');
-        vnpUrl.searchParams.set('vnp_TmnCode', process.env.VNP_TMN_CODE || 'NATURAVN');
-        vnpUrl.searchParams.set('vnp_Amount', String(amount * 100));
-        vnpUrl.searchParams.set('vnp_CreateDate', new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14));
-        vnpUrl.searchParams.set('vnp_CurrCode', 'VND');
-        vnpUrl.searchParams.set('vnp_IpAddr', '127.0.0.1');
-        vnpUrl.searchParams.set('vnp_Locale', 'vn');
-        vnpUrl.searchParams.set('vnp_OrderInfo', `Thanh toan don dat cho ${booking.id}`);
-        vnpUrl.searchParams.set('vnp_OrderType', 'other');
-        vnpUrl.searchParams.set('vnp_ReturnUrl', process.env.VNP_RETURN_URL || 'http://localhost:3000/checkout/success');
-        vnpUrl.searchParams.set('vnp_TxnRef', transactionId);
-        paymentUrl = vnpUrl.toString();
+        if (!env.VNP_TMN_CODE || !env.VNP_HASH_SECRET) {
+            throw new Error('Chưa cấu hình VNP_TMN_CODE hoặc VNP_HASH_SECRET trong file .env');
+        }
+        const vnpParams: Record<string, string | number> = {
+            vnp_Version: '2.1.0',
+            vnp_Command: 'pay',
+            vnp_TmnCode: env.VNP_TMN_CODE,
+            vnp_Locale: 'vn',
+            vnp_CurrCode: 'VND',
+            vnp_TxnRef: transactionId,
+            vnp_OrderInfo: `Thanh toan don dat cho ${booking.id}`,
+            vnp_OrderType: 'other',
+            vnp_Amount: Math.round(amount * 100),
+            vnp_ReturnUrl: env.VNP_RETURN_URL,
+            vnp_IpAddr: '127.0.0.1',
+            vnp_CreateDate: formatVnpayDate(),
+        };
+        const signData = buildVnpaySignData(vnpParams);
+        const secureHash = signVnpayData(signData, env.VNP_HASH_SECRET);
+        paymentUrl = `${env.VNP_URL}?${signData}&vnp_SecureHash=${secureHash}`;
     } else if (data.payment_method === 'momo') {
-        paymentUrl = `https://test-payment.momo.vn/pay/${transactionId}`;
+        if (!env.MOMO_PARTNER_CODE || !env.MOMO_ACCESS_KEY || !env.MOMO_SECRET_KEY) {
+            throw new Error('Chưa cấu hình MOMO_PARTNER_CODE, MOMO_ACCESS_KEY hoặc MOMO_SECRET_KEY trong file .env');
+        }
+        const roundedAmount = Math.round(amount);
+        const orderInfo = `Thanh toan don dat cho ${booking.id.slice(0, 8)}`;
+        const redirectUrl = env.MOMO_REDIRECT_URL;
+        const ipnUrl = env.MOMO_IPN_URL || env.MOMO_REDIRECT_URL;
+        const requestType = 'captureWallet';
+        const extraData = '';
+
+        const rawSignature =
+            `accessKey=${env.MOMO_ACCESS_KEY}` +
+            `&amount=${roundedAmount}` +
+            `&extraData=${extraData}` +
+            `&ipnUrl=${ipnUrl}` +
+            `&orderId=${transactionId}` +
+            `&orderInfo=${orderInfo}` +
+            `&partnerCode=${env.MOMO_PARTNER_CODE}` +
+            `&redirectUrl=${redirectUrl}` +
+            `&requestId=${transactionId}` +
+            `&requestType=${requestType}`;
+
+        const signature = crypto
+            .createHmac('sha256', env.MOMO_SECRET_KEY)
+            .update(rawSignature)
+            .digest('hex');
+
+        const momoRes = await axios.post(
+            env.MOMO_API_URL,
+            {
+                partnerCode: env.MOMO_PARTNER_CODE,
+                partnerName: 'Van Buoc Travel',
+                storeId: 'VanBuocStore',
+                requestId: transactionId,
+                amount: roundedAmount,
+                orderId: transactionId,
+                orderInfo,
+                redirectUrl,
+                ipnUrl,
+                lang: 'vi',
+                requestType,
+                autoCapture: true,
+                extraData,
+                signature,
+            },
+            {
+                headers: { 'Content-Type': 'application/json' },
+                timeout: 15000,
+            }
+        );
+
+        if (momoRes.data?.resultCode !== 0 || !momoRes.data?.payUrl) {
+            throw new Error(`MoMo từ chối khởi tạo giao dịch: ${momoRes.data?.message || 'Không nhận được payUrl'}`);
+        }
+        paymentUrl = momoRes.data.payUrl;
     } else if (data.payment_method === 'bank_transfer' || data.payment_method === 'vietqr') {
-        paymentUrl = `https://img.vietqr.io/image/MB-0000000000-compact2.png?amount=${amount}&addInfo=${transactionId}`;
+        if (!env.SEPAY_BANK_CODE || !env.SEPAY_BANK_ACCOUNT) {
+            throw new Error('Chưa cấu hình SEPAY_BANK_CODE hoặc SEPAY_BANK_ACCOUNT trong file .env');
+        }
+        const qrUrl = new URL('https://qr.sepay.vn/img');
+        qrUrl.searchParams.set('acc', env.SEPAY_BANK_ACCOUNT);
+        qrUrl.searchParams.set('bank', env.SEPAY_BANK_CODE);
+        qrUrl.searchParams.set('amount', String(amount));
+        qrUrl.searchParams.set('des', transactionId);
+        paymentUrl = qrUrl.toString();
     }
 
     return {
@@ -188,6 +282,203 @@ const processPaymentWebhook = async (transactionId: string, status: 'paid' | 'fa
     }
 
     return updated;
+};
+
+/**
+ * Tách mã giao dịch TXN_<timestamp>_<random> từ nội dung chuyển khoản ngân hàng
+ * Hỗ trợ cả trường hợp ngân hàng bỏ dấu gạch dưới hoặc viết hoa/thường
+ */
+const extractTransactionIdFromContent = (rawText: string): string | null => {
+    if (!rawText) return null;
+
+    const exactMatch = rawText.match(/TXN_\d+_\d+/i);
+    if (exactMatch) return exactMatch[0].toUpperCase();
+
+    const flexibleMatch = rawText.match(/TXN[\s_-]?(\d{10,16})[\s_-]?(\d{1,6})/i);
+    if (flexibleMatch) return `TXN_${flexibleMatch[1]}_${flexibleMatch[2]}`;
+
+    return null;
+};
+
+export interface SepayWebhookPayload {
+    id?: number;
+    gateway?: string;
+    transactionDate?: string;
+    accountNumber?: string;
+    code?: string | null;
+    content?: string;
+    transferType?: string;
+    transferAmount?: number;
+    referenceCode?: string;
+    description?: string;
+}
+
+/**
+ * Xử lý Webhook biến động số dư từ SePay (Sacombank VietQR)
+ * Trả về HTTP 200 cho các giao dịch cá nhân không liên quan để tránh SePay retry
+ */
+const processSepayWebhook = async (payload: SepayWebhookPayload) => {
+    if (payload.transferType && payload.transferType.toLowerCase() !== 'in') {
+        return { ignored: true, reason: 'not_incoming_transfer' };
+    }
+
+    if (
+        env.SEPAY_BANK_ACCOUNT &&
+        payload.accountNumber &&
+        payload.accountNumber.trim() !== env.SEPAY_BANK_ACCOUNT
+    ) {
+        return { ignored: true, reason: 'account_mismatch' };
+    }
+
+    const searchText = [payload.code, payload.content, payload.description]
+        .filter(Boolean)
+        .join(' ');
+    const transactionId = extractTransactionIdFromContent(searchText);
+
+    if (!transactionId) {
+        return { ignored: true, reason: 'no_transaction_code' };
+    }
+
+    const payment = await prisma.payments.findUnique({
+        where: { transaction_id: transactionId },
+    });
+
+    if (!payment) {
+        return { ignored: true, reason: 'payment_not_found', transaction_id: transactionId };
+    }
+
+    if (payment.payment_status === 'paid') {
+        return { already_paid: true, data: payment };
+    }
+
+    const receivedAmount = Number(payload.transferAmount || 0);
+    const expectedAmount = Number(payment.amount);
+
+    if (receivedAmount < expectedAmount) {
+        console.warn(
+            `[SePay] Số tiền không đủ cho ${transactionId}: nhận ${receivedAmount}, cần ${expectedAmount}`
+        );
+        return {
+            amount_mismatch: true,
+            transaction_id: transactionId,
+            received: receivedAmount,
+            expected: expectedAmount,
+        };
+    }
+
+    const updated = await processPaymentWebhook(payment.transaction_id!, 'paid');
+    return { updated: true, data: updated };
+};
+
+/**
+ * Xác thực chữ ký và xử lý IPN từ cổng VNPay Sandbox v2.1.0
+ * Trả về mã RspCode / Message theo đúng chuẩn VNPay
+ */
+const processVnpayIpn = async (rawQuery: Record<string, any>) => {
+    if (!env.VNP_HASH_SECRET) {
+        return { RspCode: '99', Message: 'VNP_HASH_SECRET not configured' };
+    }
+
+    const receivedHash = String(rawQuery.vnp_SecureHash || '').trim().toLowerCase();
+    const params: Record<string, string> = {};
+    for (const key of Object.keys(rawQuery)) {
+        if (key === 'vnp_SecureHash' || key === 'vnp_SecureHashType') continue;
+        if (key.startsWith('vnp_')) {
+            params[key] = String(rawQuery[key] ?? '');
+        }
+    }
+
+    const signData = buildVnpaySignData(params);
+    const expectedHash = signVnpayData(signData, env.VNP_HASH_SECRET).toLowerCase();
+
+    const receivedBuf = Buffer.from(receivedHash);
+    const expectedBuf = Buffer.from(expectedHash);
+    if (!receivedHash || receivedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(receivedBuf, expectedBuf)) {
+        return { RspCode: '97', Message: 'Invalid signature' };
+    }
+
+    const transactionId = params.vnp_TxnRef;
+    const payment = await prisma.payments.findUnique({
+        where: { transaction_id: transactionId },
+    });
+
+    if (!payment) {
+        return { RspCode: '01', Message: 'Order not found' };
+    }
+
+    const receivedAmount = Number(params.vnp_Amount || 0) / 100;
+    const expectedAmount = Number(payment.amount);
+    if (Math.round(receivedAmount) !== Math.round(expectedAmount)) {
+        return { RspCode: '04', Message: 'Invalid amount' };
+    }
+
+    if (payment.payment_status === 'paid') {
+        return { RspCode: '02', Message: 'Order already confirmed' };
+    }
+
+    const isSuccess = params.vnp_ResponseCode === '00' && params.vnp_TransactionStatus === '00';
+    await processPaymentWebhook(payment.transaction_id!, isSuccess ? 'paid' : 'failed');
+
+    return { RspCode: '00', Message: 'Confirm Success' };
+};
+
+/**
+ * Xác thực chữ ký HMAC-SHA256 và xử lý IPN từ MoMo Sandbox v2
+ */
+const processMomoIpn = async (body: Record<string, any>) => {
+    if (!env.MOMO_ACCESS_KEY || !env.MOMO_SECRET_KEY) {
+        throw new Error('Chưa cấu hình MOMO_ACCESS_KEY hoặc MOMO_SECRET_KEY trong file .env');
+    }
+
+    const receivedSig = String(body.signature || '').trim().toLowerCase();
+    const rawSignature =
+        `accessKey=${env.MOMO_ACCESS_KEY}` +
+        `&amount=${body.amount ?? ''}` +
+        `&extraData=${body.extraData ?? ''}` +
+        `&message=${body.message ?? ''}` +
+        `&orderId=${body.orderId ?? ''}` +
+        `&orderInfo=${body.orderInfo ?? ''}` +
+        `&orderType=${body.orderType ?? ''}` +
+        `&partnerCode=${body.partnerCode ?? ''}` +
+        `&payType=${body.payType ?? ''}` +
+        `&requestId=${body.requestId ?? ''}` +
+        `&responseTime=${body.responseTime ?? ''}` +
+        `&resultCode=${body.resultCode ?? ''}` +
+        `&transId=${body.transId ?? ''}`;
+
+    const expectedSig = crypto
+        .createHmac('sha256', env.MOMO_SECRET_KEY)
+        .update(rawSignature)
+        .digest('hex')
+        .toLowerCase();
+
+    const receivedBuf = Buffer.from(receivedSig);
+    const expectedBuf = Buffer.from(expectedSig);
+    if (!receivedSig || receivedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(receivedBuf, expectedBuf)) {
+        return { invalid_signature: true };
+    }
+
+    const transactionId = String(body.orderId || '');
+    const payment = await prisma.payments.findUnique({
+        where: { transaction_id: transactionId },
+    });
+
+    if (!payment) {
+        return { ignored: true, reason: 'payment_not_found' };
+    }
+
+    if (Math.round(Number(body.amount || 0)) !== Math.round(Number(payment.amount))) {
+        return { amount_mismatch: true };
+    }
+
+    if (payment.payment_status === 'paid') {
+        return { already_paid: true };
+    }
+
+    const isSuccess = Number(body.resultCode) === 0;
+    await processPaymentWebhook(payment.transaction_id!, isSuccess ? 'paid' : 'failed');
+
+    return { updated: true, status: isSuccess ? 'paid' : 'failed' };
 };
 
 /**
@@ -250,6 +541,9 @@ const requestRefund = async (userId: string, paymentId: string) => {
 export default {
     createPayment,
     processPaymentWebhook,
+    processSepayWebhook,
+    processVnpayIpn,
+    processMomoIpn,
     getMyPayments,
     getPaymentStatus,
     requestRefund,
