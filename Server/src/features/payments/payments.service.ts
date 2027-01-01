@@ -145,6 +145,11 @@ const createPayment = async (data: CreatePaymentData) => {
                 payment_status: 'pending',
             },
         });
+    } else if (!payment.transaction_id) {
+        payment = await prisma.payments.update({
+            where: { id: payment.id },
+            data: { transaction_id: transactionId },
+        });
     }
 
     // Sinh mã QR VietQR (SePay) hoặc đường dẫn cổng thanh toán Sandbox từ biến môi trường
