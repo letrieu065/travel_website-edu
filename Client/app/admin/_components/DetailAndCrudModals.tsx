@@ -2798,7 +2798,7 @@ export function ResetUserPasswordModal({
                                         setCustomPassword(e.target.value);
                                         if (modalError) setModalError(null);
                                     }}
-                                    placeholder="VD: Natura@2026"
+                                    placeholder="VD: VanBuoc@2026"
                                     disabled={isSubmitting}
                                     className="w-full pr-10 pl-3 py-2 rounded-xl border border-gray-200 font-mono focus:outline-none focus:border-gray-900"
                                 />

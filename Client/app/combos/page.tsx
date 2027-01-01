@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE COMBOS - CLIENT PAGE (Trang Gói Combo Tiết Kiệm Natura Travel)
+ * MODULE COMBOS - CLIENT PAGE (Trang Gói Combo Tiết Kiệm Vạn Bước Travel)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Trưng bày các gói combo du lịch trọn gói (Tour + Khách sạn + Vé máy bay).
@@ -202,7 +202,7 @@ export default function CombosPage() {
                         Combo Trọn Gói: Tour + Khách Sạn + Vé Máy Bay
                     </h1>
                     <p className="mt-4 text-sm md:text-base text-gray-100 max-w-2xl font-normal leading-relaxed drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
-                        Khám phá các gói hành trình được thiết kế đồng bộ bởi chuyên gia Natura Travel. Tiết kiệm thời gian lập kế hoạch và tối ưu chi phí hơn bao giờ hết.
+                        Khám phá các gói hành trình được thiết kế đồng bộ bởi chuyên gia Vạn Bước Travel. Tiết kiệm thời gian lập kế hoạch và tối ưu chi phí hơn bao giờ hết.
                     </p>
                 </div>
             </section>
@@ -470,7 +470,7 @@ export default function CombosPage() {
                 {/* Lonely Planet Editorial Perks */}
                 <section className="mt-20 border-t border-gray-200 pt-12">
                     <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6 text-center">
-                        Vì Sao Nên Đặt Combo Tại Natura Travel?
+                        Vì Sao Nên Đặt Combo Tại Vạn Bước Travel?
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="flex gap-4 items-start">
@@ -510,7 +510,7 @@ export default function CombosPage() {
                                     Hỗ Trợ 1 Điểm Chạm (1-Stop)
                                 </h4>
                                 <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                                    Mọi thắc mắc và dịch vụ chỉ cần quản lý qua một mã đơn đặt duy nhất trên ứng dụng Natura Travel.
+                                    Mọi thắc mắc và dịch vụ chỉ cần quản lý qua một mã đơn đặt duy nhất trên ứng dụng Vạn Bước Travel.
                                 </p>
                             </div>
                         </div>

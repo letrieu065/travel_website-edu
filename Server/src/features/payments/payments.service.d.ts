@@ -10,7 +10,7 @@
  * ============================================================================
  */
 /**
- * Các phương thức thanh toán được hỗ trợ trong hệ thống Natura Travel
+ * Các phương thức thanh toán được hỗ trợ trong hệ thống Vạn Bước Travel
  */
 export type PaymentMethod = 'momo' | 'bank_transfer' | 'vnpay' | 'f88_loan' | 'vietqr';
 /**

@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE ABOUT US - CLIENT PAGE (Trang Giới Thiệu Natura Travel Việt Nam)
+ * MODULE ABOUT US - CLIENT PAGE (Trang Giới Thiệu Vạn Bước Travel Việt Nam)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Trình bày câu chuyện thương hiệu, sứ mệnh và cam kết tôn vinh du lịch Việt Nam.
@@ -30,16 +30,44 @@ import {
     Map,
 } from 'lucide-react';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3600';
+
 export default function AboutUsPage() {
     const [contactForm, setContactForm] = useState({ name: '', phone: '', email: '', message: '' });
     const [isSent, setIsSent] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
 
-    const handleSubmitContact = (e: React.FormEvent) => {
+    const handleSubmitContact = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSent(true);
-        setTimeout(() => {
+        if (isSubmitting) return;
+
+        setIsSubmitting(true);
+        setSubmitError('');
+        try {
+            const res = await fetch(`${API_URL}/api/v1/notifications/contact`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: contactForm.name.trim(),
+                    phone: contactForm.phone.trim(),
+                    email: contactForm.email.trim(),
+                    message: contactForm.message.trim(),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.message || 'Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.');
+            }
+            setIsSent(true);
             setContactForm({ name: '', phone: '', email: '', message: '' });
-        }, 3000);
+        } catch (err: unknown) {
+            setSubmitError(
+                err instanceof Error ? err.message : 'Không thể kết nối máy chủ. Vui lòng thử lại sau.'
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -48,7 +76,7 @@ export default function AboutUsPage() {
             <section className="relative min-h-[75vh] flex flex-col justify-center bg-black text-white px-6 py-20 overflow-hidden">
                 <Image
                     src="https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=1920&auto=format&fit=crop"
-                    alt="Vẻ đẹp Việt Nam - Natura Travel"
+                    alt="Vẻ đẹp Việt Nam - Vạn Bước Travel"
                     fill
                     priority
                     className="object-cover opacity-85"
@@ -118,13 +146,13 @@ export default function AboutUsPage() {
                         </h2>
                         <div className="mt-6 space-y-4 text-gray-600 font-medium text-sm sm:text-base leading-relaxed">
                             <p>
-                                Natura Travel được sáng lập bởi một tập thể những người con Việt Nam đam mê xê dịch, trăn trở trước thực trạng du lịch đại trà đôi khi làm mất đi cái &quot;hồn&quot; nguyên sơ và sự gắn kết với văn hóa bản địa.
+                                Vạn Bước Travel được sáng lập bởi một tập thể những người con Việt Nam đam mê xê dịch, trăn trở trước thực trạng du lịch đại trà đôi khi làm mất đi cái &quot;hồn&quot; nguyên sơ và sự gắn kết với văn hóa bản địa.
                             </p>
                             <p>
                                 Từ những chuyến độc hành chinh phục cực Bắc Lũng Cú, băng qua mùa vàng Mù Cang Chải, lặn ngắm rạn san hô Côn Đảo đến dạo bước trên phố cổ Hội An đêm rằm, chúng tôi nhận ra vẻ đẹp Việt Nam phong phú và kỳ diệu hơn bất kỳ khuôn mẫu quảng bá thông thường nào.
                             </p>
                             <p className="font-bold text-gray-900">
-                                Chúng tôi thành lập Natura Travel với một sứ mệnh duy nhất: Đưa du khách chạm vào chiều sâu văn hóa, thiên nhiên và sự ấm áp của con người Việt Nam theo cách chân thật, an toàn và bền vững nhất.
+                                Chúng tôi thành lập Vạn Bước Travel với một sứ mệnh duy nhất: Đưa du khách chạm vào chiều sâu văn hóa, thiên nhiên và sự ấm áp của con người Việt Nam theo cách chân thật, an toàn và bền vững nhất.
                             </p>
                         </div>
                     </div>
@@ -132,7 +160,7 @@ export default function AboutUsPage() {
                     <div className="relative h-96 sm:h-[480px] w-full border border-gray-200 shadow-xl overflow-hidden group">
                         <Image
                             src="https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?q=80&w=1200&auto=format&fit=crop"
-                            alt="Phố cổ Hội An - Natura Travel Story"
+                            alt="Phố cổ Hội An - Vạn Bước Travel Story"
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-700"
                             sizes="(max-width: 1024px) 100vw, 50vw"
@@ -159,7 +187,7 @@ export default function AboutUsPage() {
                             Kim Chỉ Nam Cho Mọi Hành Trình
                         </h2>
                         <p className="text-xs sm:text-sm text-gray-600 mt-3 font-medium">
-                            Bốn nguyên tắc bất di bất dịch định hình mọi sản phẩm và trải nghiệm của Natura Travel.
+                            Bốn nguyên tắc bất di bất dịch định hình mọi sản phẩm và trải nghiệm của Vạn Bước Travel.
                         </p>
                     </div>
 
@@ -319,7 +347,7 @@ export default function AboutUsPage() {
                                 </span>
                                 <h4 className="text-sm font-black uppercase text-gray-900 mb-2">Bảo Hiểm Du Lịch Đã Bao Gồm</h4>
                                 <p className="text-xs text-gray-600 leading-relaxed font-medium">
-                                    Toàn bộ các tour trọn gói của Natura Travel đều được bảo hiểm du lịch nội địa bảo vệ với hạn mức trách nhiệm lên tới 100.000.000 VNĐ / vụ.
+                                    Toàn bộ các tour trọn gói của Vạn Bước Travel đều được bảo hiểm du lịch nội địa bảo vệ với hạn mức trách nhiệm lên tới 100.000.000 VNĐ / vụ.
                                 </p>
                             </div>
                         </div>
@@ -357,7 +385,7 @@ export default function AboutUsPage() {
                             Đồng Hành Trực Tuyến Toàn Diện Cùng Bạn
                         </h2>
                         <p className="text-sm text-gray-600 font-medium mb-8 leading-relaxed">
-                            Natura Travel vận hành trung tâm tư vấn và hỗ trợ du khách trực tuyến 24/7 trên khắp 63 tỉnh thành Việt Nam. Dù bạn đang ở đâu, chúng tôi luôn sẵn sàng lắng nghe và giải đáp mọi nhu cầu.
+                            Vạn Bước Travel vận hành trung tâm tư vấn và hỗ trợ du khách trực tuyến 24/7 trên khắp 63 tỉnh thành Việt Nam. Dù bạn đang ở đâu, chúng tôi luôn sẵn sàng lắng nghe và giải đáp mọi nhu cầu.
                         </p>
 
                         <div className="space-y-4">
@@ -380,8 +408,21 @@ export default function AboutUsPage() {
                                 </div>
                                 <div>
                                     <h4 className="text-sm font-black uppercase text-gray-900">Hòm Thư Điện Tử Hỗ Trợ</h4>
-                                    <p className="text-xs text-gray-600 mt-1">Tiếp nhận yêu cầu thiết kế tour riêng, khiếu nại & hợp tác đối tác</p>
-                                    <span className="text-sm font-black text-black mt-1.5 block">Email: hotro@naturatravel.vn</span>
+                                    <p className="text-xs text-gray-600 mt-1">Tiếp nhận yêu cầu thiết kế tour riêng, khiếu nại & hỗ trợ tài khoản</p>
+                                    <div className="mt-1.5 space-y-1 text-sm font-black text-black">
+                                        <span className="block">
+                                            CSKH:{' '}
+                                            <a href="mailto:cskh@vanbuoc.id.vn" className="underline hover:text-amber-700">
+                                                cskh@vanbuoc.id.vn
+                                            </a>
+                                        </span>
+                                        <span className="block">
+                                            Hỗ trợ kỹ thuật:{' '}
+                                            <a href="mailto:support@vanbuoc.id.vn" className="underline hover:text-amber-700">
+                                                support@vanbuoc.id.vn
+                                            </a>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -417,7 +458,7 @@ export default function AboutUsPage() {
                             Gửi Yêu Cầu Tư Vấn Chuyến Đi
                         </h3>
                         <p className="text-xs text-gray-500 font-medium mb-6">
-                            Để lại thông tin, chuyên viên Natura Travel sẽ liên hệ tư vấn lịch trình chi tiết trong vòng 15 phút.
+                            Để lại thông tin, chuyên viên Vạn Bước Travel sẽ liên hệ tư vấn lịch trình chi tiết trong vòng 15 phút.
                         </p>
 
                         {isSent ? (
@@ -483,11 +524,18 @@ export default function AboutUsPage() {
                                     />
                                 </div>
 
+                                {submitError && (
+                                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-xs font-bold">
+                                        {submitError}
+                                    </div>
+                                )}
+
                                 <button
                                     type="submit"
-                                    className="w-full bg-black text-[#FACC15] hover:bg-gray-800 py-3.5 px-6 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
+                                    disabled={isSubmitting}
+                                    className="w-full bg-black text-[#FACC15] hover:bg-gray-800 py-3.5 px-6 text-xs font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                                 >
-                                    <Send className="w-4 h-4" /> Gửi Yêu Cầu Tư Vấn Ngay
+                                    <Send className="w-4 h-4" /> {isSubmitting ? 'Đang gửi yêu cầu...' : 'Gửi Yêu Cầu Tư Vấn Ngay'}
                                 </button>
                             </form>
                         )}
@@ -505,7 +553,7 @@ export default function AboutUsPage() {
                         Sẵn Sàng Bắt Đầu Chuyến Đi Đáng Nhớ Của Bạn?
                     </h2>
                     <p className="text-sm sm:text-base text-gray-900 font-medium max-w-2xl mx-auto mb-10 leading-relaxed">
-                        Hãy để Natura Travel là chiếc la bàn tin cậy dẫn lối bạn đến những kỳ quan thiên nhiên và khoảnh khắc khó quên trên khắp dải đất Việt Nam.
+                        Hãy để Vạn Bước Travel là chiếc la bàn tin cậy dẫn lối bạn đến những kỳ quan thiên nhiên và khoảnh khắc khó quên trên khắp dải đất Việt Nam.
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4">
                         <Link

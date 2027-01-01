@@ -363,7 +363,7 @@ export default function UserDetailPage() {
                         </div>
                         <div>
                             <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white font-serif">
-                                {fullName || reduxUser?.email || 'Natura Traveler'}
+                                {fullName || reduxUser?.email || 'Vạn Bước Traveler'}
                             </h1>
                             <p className="text-xs text-gray-400 mt-0.5">
                                 {email} · Hạng: <span className="text-yellow-400 font-bold">{role}</span>

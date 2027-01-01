@@ -2,13 +2,13 @@
 
 /**
  * ============================================================================
- * MODULE HERO SEARCH WIDGET - NATURA TRAVEL
+ * MODULE HERO SEARCH WIDGET - VẠN BƯỚC TRAVEL
  * ============================================================================
  * - Thiết kế giao diện hiện đại theo phong cách các OTA hàng đầu (Traveloka, Booking, Agoda).
  * - Cấu trúc thẻ card nổi (floating card) với hiệu ứng bóng mềm, viền tinh tế và góc bo mềm mại.
  * - Tab chuyển đổi phân đoạn tiện lợi: Tour Du Lịch, Khách Sạn & Resort, Vé Máy Bay.
  * - Các ô nhập liệu thiết kế dạng segmented input card có icon nhận diện và nhãn rõ ràng.
- * - Nút tìm kiếm chuẩn CTA màu vàng thương hiệu Natura Travel (#FACC15) với độ tương phản cao.
+ * - Nút tìm kiếm chuẩn CTA màu vàng thương hiệu Vạn Bước Travel (#FACC15) với độ tương phản cao.
  * - Giữ nguyên 100% logic điều hướng, state và URL query parameters.
  * ============================================================================
  */

@@ -238,7 +238,7 @@ function BookingDetailContent() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b-2 border-dashed border-gray-300 gap-4">
                         <div>
                             <span className="text-[10px] font-black uppercase tracking-widest text-[#B45309] block mb-1">
-                                Vé Xác Nhận Dịch Vụ Du Lịch · Natura Travel
+                                Vé Xác Nhận Dịch Vụ Du Lịch · Vạn Bước Travel
                             </span>
                             <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-gray-900 font-serif">
                                 MÃ ĐƠN: #{booking.id.toUpperCase()}
@@ -362,7 +362,7 @@ function BookingDetailContent() {
                     <div className="pt-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="flex items-center gap-2 text-xs text-gray-500">
                             <HelpCircle className="w-4 h-4 text-amber-500 shrink-0" />
-                            <span>Cần hỗ trợ gấp? Gọi tổng đài Natura Travel 1900 8888 (24/7).</span>
+                            <span>Cần hỗ trợ gấp? Gọi tổng đài Vạn Bước Travel 1900 8888 (24/7).</span>
                         </div>
 
                         {!isCancelled && (

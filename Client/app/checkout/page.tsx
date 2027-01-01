@@ -57,7 +57,7 @@ function CheckoutContent() {
     const departureId = searchParams.get('departure_id') || searchParams.get('item_id') || '';
     const hotelId = searchParams.get('hotel_id') || '';
     const flightId = searchParams.get('flight_id') || '';
-    const itemTitle = searchParams.get('title') || 'Dịch vụ du lịch Natura Travel';
+    const itemTitle = searchParams.get('title') || 'Dịch vụ du lịch Vạn Bước Travel';
     const guests = Math.max(1, Number(searchParams.get('guests')) || 1);
     const nights = Math.max(1, Number(searchParams.get('nights')) || 1);
     const rawPrice = Number(searchParams.get('price')) || 0;
@@ -141,7 +141,7 @@ function CheckoutContent() {
         setErrorMessage('');
 
         if (!agreeTerms) {
-            setErrorMessage('Vui lòng đồng ý với điều khoản & chính sách của Natura Travel.');
+            setErrorMessage('Vui lòng đồng ý với điều khoản & chính sách của Vạn Bước Travel.');
             return;
         }
 
@@ -548,7 +548,7 @@ function CheckoutContent() {
                                 <Link href="/about-us" className="text-black font-bold underline">
                                     Điều khoản sử dụng dịch vụ
                                 </Link>{' '}
-                                và chính sách hoàn hủy của Natura Travel.
+                                và chính sách hoàn hủy của Vạn Bước Travel.
                             </label>
                         </div>
                     </div>
@@ -619,7 +619,7 @@ function CheckoutContent() {
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-                                    <span>Tích lũy điểm thưởng thành viên Natura Club</span>
+                                    <span>Tích lũy điểm thưởng thành viên Vạn Bước Club</span>
                                 </div>
                             </div>
                         </div>

@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE REGISTER - NATURA TRAVEL (Trang Đăng Ký Tài Khoản Kèm Xác Thực OTP Gmail)
+ * MODULE REGISTER - VẠN BƯỚC TRAVEL (Trang Đăng Ký Tài Khoản Kèm Xác Thực OTP Gmail)
  * ============================================================================
  * Quy trình đăng ký 2 bước bảo mật:
  * - Bước 1: Người dùng nhập Họ tên, Email, Mật khẩu -> Hệ thống gửi mã OTP 6 số đến Gmail.
@@ -137,7 +137,7 @@ export default function RegisterPage() {
             const data = await response.json();
 
             if (response.ok) {
-                alert('Chúc mừng bạn đã đăng ký tài khoản thành công! Hãy đăng nhập để bắt đầu hành trình cùng Natura Travel.');
+                alert('Chúc mừng bạn đã đăng ký tài khoản thành công! Hãy đăng nhập để bắt đầu hành trình cùng Vạn Bước Travel.');
                 router.push('/login');
             } else {
                 setErrorMessage(data.message || 'Mã xác thực không chính xác hoặc đã hết hạn!');
@@ -196,7 +196,7 @@ export default function RegisterPage() {
             <div className="auth-img-side hidden md:block md:w-1/2 relative min-h-screen bg-black">
                 <Image
                     src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=1000&auto=format&fit=crop"
-                    alt="Natura Scenery"
+                    alt="Vạn Bước Travel Scenery"
                     fill
                     sizes="50vw"
                     className="auth-img object-cover opacity-85"
@@ -212,7 +212,7 @@ export default function RegisterPage() {
                         bắt đầu từ đây.
                     </h3>
                     <p className="text-xs text-gray-300 mt-3 font-light max-w-md">
-                        Đăng ký thành viên Natura Travel để mở khóa đặc quyền đặt tour sinh thái, combo tiết kiệm 15% và trợ lý du lịch AI thông minh.
+                        Đăng ký thành viên Vạn Bước Travel để mở khóa đặc quyền đặt tour sinh thái, combo tiết kiệm 15% và trợ lý du lịch AI thông minh.
                     </p>
                 </div>
             </div>
@@ -468,7 +468,7 @@ export default function RegisterPage() {
                         <Link href="/about-us" className="text-black font-bold underline">
                             Điều khoản dịch vụ
                         </Link>{' '}
-                        của Natura Travel.
+                        của Vạn Bước Travel.
                     </div>
                 </div>
             </div>

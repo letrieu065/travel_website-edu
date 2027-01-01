@@ -48,7 +48,7 @@ function CheckoutSuccessContent() {
             case 'vnpay':
                 return 'Cổng VNPAY / Thẻ thanh toán';
             case 'f88_loan':
-                return 'Trả góp du lịch Natura Financial';
+                return 'Trả góp du lịch Vạn Bước Financial';
             default:
                 return 'Thanh toán trực tuyến';
         }
@@ -68,7 +68,7 @@ function CheckoutSuccessContent() {
                     Chúc mừng bạn đã hoàn tất!
                 </h1>
                 <p className="text-xs md:text-sm text-gray-600 max-w-lg mx-auto leading-relaxed mb-8">
-                    Cảm ơn bạn đã lựa chọn Natura Travel. Chúng tôi đã gửi email xác nhận và chi tiết mã vé điện tử đến hộp thư của bạn.
+                    Cảm ơn bạn đã lựa chọn Vạn Bước Travel. Chúng tôi đã gửi email xác nhận và chi tiết mã vé điện tử đến hộp thư của bạn.
                 </p>
 
                 {/* Details Card */}
@@ -107,7 +107,7 @@ function CheckoutSuccessContent() {
                     <ul className="list-disc list-inside text-gray-600 space-y-1 pl-1">
                         <li>Kiểm tra email để nhận vé điện tử (e-ticket) hoặc voucher phòng.</li>
                         <li>Mang theo CCCD/Hộ chiếu bản gốc khi làm thủ tục check-in hoặc đón xe.</li>
-                        <li>Đội ngũ hỗ trợ 24/7 của Natura Travel luôn sẵn sàng hỗ trợ qua hotline 1900 8888.</li>
+                        <li>Đội ngũ hỗ trợ 24/7 của Vạn Bước Travel luôn sẵn sàng hỗ trợ qua hotline 1900 8888.</li>
                     </ul>
                 </div>
 

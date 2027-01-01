@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Natura Travel",
+  title: "Vạn Bước Travel",
   description: "Khám phá các tour du lịch tuyệt vời",
 };
 

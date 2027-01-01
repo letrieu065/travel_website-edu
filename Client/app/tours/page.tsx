@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE TOURS - CLIENT PAGE (Trang Khám Phá Tours Du Lịch Natura Travel)
+ * MODULE TOURS - CLIENT PAGE (Trang Khám Phá Tours Du Lịch Vạn Bước Travel)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Hiển thị danh sách các tour du lịch sinh thái & trải nghiệm văn hóa bản địa.

@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * MODULE FOOTER - CLIENT COMPONENT (Chân Trang Natura Travel Việt Nam)
+ * MODULE FOOTER - CLIENT COMPONENT (Chân Trang Vạn Bước Travel Việt Nam)
  * ============================================================================
  * Chịu trách nhiệm:
  * - Đăng ký nhận bản tin du lịch với phản hồi tức thì.
@@ -14,19 +14,42 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Compass, Globe, ShieldCheck, Mail, Phone, CheckCircle2 } from 'lucide-react';
+import { Globe, ShieldCheck, Mail, Phone, CheckCircle2 } from 'lucide-react';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3600';
 
 export default function Footer() {
     const [newsletterEmail, setNewsletterEmail] = useState('');
     const [isSubscribed, setIsSubscribed] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [newsletterError, setNewsletterError] = useState('');
 
-    const handleNewsletterSubmit = (e: React.FormEvent) => {
+    const handleNewsletterSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newsletterEmail.trim()) return;
-        setIsSubscribed(true);
-        setTimeout(() => {
+        const trimmed = newsletterEmail.trim();
+        if (!trimmed || isSubmitting) return;
+
+        setIsSubmitting(true);
+        setNewsletterError('');
+        try {
+            const res = await fetch(`${API_URL}/api/v1/notifications/newsletter`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: trimmed }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.message || 'Không thể đăng ký lúc này. Vui lòng thử lại sau.');
+            }
+            setIsSubscribed(true);
             setNewsletterEmail('');
-        }, 4000);
+        } catch (err: unknown) {
+            setNewsletterError(
+                err instanceof Error ? err.message : 'Không thể kết nối máy chủ. Vui lòng thử lại sau.'
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -39,7 +62,7 @@ export default function Footer() {
                             Cảm Hứng Bất Tận · Khám Phá Việt Nam
                         </span>
                         <h3 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white leading-tight">
-                            Nhận cẩm nang du lịch độc quyền từ Natura Travel
+                            Nhận cẩm nang du lịch độc quyền từ Vạn Bước Travel
                         </h3>
                         <p className="mt-2 text-xs sm:text-sm text-gray-400 font-medium">
                             Đăng ký nhận thông tin hành trình bí mật, ưu đãi vé máy bay nội địa và kinh nghiệm xê dịch từ các chuyên gia bản địa.
@@ -50,25 +73,32 @@ export default function Footer() {
                         {isSubscribed ? (
                             <div className="flex items-center gap-2 bg-green-900/60 border border-green-500 text-green-300 px-5 py-3 text-xs font-bold">
                                 <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
-                                <span>Đăng ký thành công! Cảm ơn bạn đã đồng hành cùng Natura Travel.</span>
+                                <span>Đăng ký thành công! Cảm ơn bạn đã đồng hành cùng Vạn Bước Travel.</span>
                             </div>
                         ) : (
-                            <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-2">
-                                <input
-                                    type="email"
-                                    required
-                                    placeholder="Nhập địa chỉ email của bạn..."
-                                    value={newsletterEmail}
-                                    onChange={(e) => setNewsletterEmail(e.target.value)}
-                                    className="px-4 py-3 text-xs font-bold text-gray-900 bg-white border border-gray-300 focus:outline-none min-w-[260px]"
-                                />
-                                <button
-                                    type="submit"
-                                    className="bg-[#FACC15] text-black hover:bg-yellow-400 px-6 py-3 text-xs font-black uppercase tracking-widest transition-colors shrink-0"
-                                >
-                                    Đăng Ký
-                                </button>
-                            </form>
+                            <div className="space-y-2">
+                                <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                        type="email"
+                                        required
+                                        placeholder="Nhập địa chỉ email của bạn..."
+                                        value={newsletterEmail}
+                                        onChange={(e) => setNewsletterEmail(e.target.value)}
+                                        disabled={isSubmitting}
+                                        className="px-4 py-3 text-xs font-bold text-gray-900 bg-white border border-gray-300 focus:outline-none min-w-[260px] disabled:opacity-60"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmitting}
+                                        className="bg-[#FACC15] text-black hover:bg-yellow-400 px-6 py-3 text-xs font-black uppercase tracking-widest transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
+                                    >
+                                        {isSubmitting ? 'Đang gửi...' : 'Đăng Ký'}
+                                    </button>
+                                </form>
+                                {newsletterError && (
+                                    <p className="text-xs text-red-400 font-medium">{newsletterError}</p>
+                                )}
+                            </div>
                         )}
                     </div>
                 </div>
@@ -79,9 +109,12 @@ export default function Footer() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
                     {/* Brand column */}
                     <div className="lg:col-span-2 space-y-4">
-                        <Link href="/" className="flex items-center gap-2 text-2xl font-black tracking-tighter uppercase text-white">
-                            <Compass className="w-6 h-6 text-[#FACC15]" />
-                            <span>NATURA TRAVEL</span>
+                        <Link href="/" className="inline-flex items-center bg-white rounded-lg px-3 py-1.5" aria-label="Vạn Bước Travel">
+                            <img
+                                src="/images/logo/VB_logo_fix.jpg"
+                                alt="Vạn Bước Travel"
+                                className="h-10 w-auto object-contain"
+                            />
                         </Link>
                         <p className="text-xs text-gray-400 leading-relaxed max-w-sm font-medium">
                             Tự hào đồng hành cùng du khách khám phá trọn vẹn vẻ đẹp dải đất hình chữ S Việt Nam — từ đỉnh thiêng Fansipan hùng vĩ đến biển xanh ngọc bích Phú Quốc.
@@ -92,7 +125,16 @@ export default function Footer() {
                                 <Phone className="w-4 h-4 text-[#FACC15] shrink-0" /> Hotline 24/7: <strong className="text-white">1900 8888</strong> (Miễn phí cước gọi)
                             </p>
                             <p className="flex items-center gap-2">
-                                <Mail className="w-4 h-4 text-[#FACC15] shrink-0" /> Email hỗ trợ: <strong className="text-white">hotro@naturatravel.vn</strong>
+                                <Mail className="w-4 h-4 text-[#FACC15] shrink-0" /> Chăm sóc khách hàng:{' '}
+                                <a href="mailto:cskh@vanbuoc.id.vn" className="text-white font-bold hover:text-[#FACC15] transition-colors">
+                                    cskh@vanbuoc.id.vn
+                                </a>
+                            </p>
+                            <p className="flex items-center gap-2">
+                                <Mail className="w-4 h-4 text-[#FACC15] shrink-0" /> Hỗ trợ kỹ thuật:{' '}
+                                <a href="mailto:support@vanbuoc.id.vn" className="text-white font-bold hover:text-[#FACC15] transition-colors">
+                                    support@vanbuoc.id.vn
+                                </a>
                             </p>
                             <p className="flex items-center gap-2">
                                 <Globe className="w-4 h-4 text-[#FACC15] shrink-0" /> Phạm vi phục vụ: <strong className="text-white">Trực tuyến 63 Tỉnh Thành Việt Nam</strong>
@@ -166,13 +208,13 @@ export default function Footer() {
                         </ul>
                     </div>
 
-                    {/* Column 4: Natura Travel & Anchor Links */}
+                    {/* Column 4: Vạn Bước Travel & Anchor Links */}
                     <div>
                         <h4 className="text-xs font-black uppercase tracking-widest text-[#FACC15] mb-4">
                             Về Chúng Tôi
                         </h4>
                         <ul className="space-y-2.5 text-xs text-gray-400 font-medium">
-                            <li><Link href="/about-us#our-story" className="hover:text-white transition-colors">Câu Chuyện Natura</Link></li>
+                            <li><Link href="/about-us#our-story" className="hover:text-white transition-colors">Câu Chuyện Vạn Bước</Link></li>
                             <li><Link href="/about-us#core-values" className="hover:text-white transition-colors">Giá Trị Cốt Lõi</Link></li>
                             <li><Link href="/about-us#policy" className="hover:text-white transition-colors">Chính Sách & Bảo Hiểm</Link></li>
                             <li><Link href="/about-us#contact" className="hover:text-white transition-colors">Trung Tâm Hỗ Trợ 24/7</Link></li>
@@ -182,7 +224,7 @@ export default function Footer() {
 
                 {/* Bottom Bar */}
                 <div className="mt-16 pt-8 border-t border-gray-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500 font-medium">
-                    <p>© {new Date().getFullYear()} Natura Travel Việt Nam. Tự hào tôn vinh và đồng hành khám phá dải đất hình chữ S.</p>
+                    <p>© {new Date().getFullYear()} Vạn Bước Travel Việt Nam. Tự hào tôn vinh và đồng hành khám phá dải đất hình chữ S.</p>
                     <div className="flex items-center gap-6">
                         <span className="flex items-center gap-1.5 text-gray-400">
                             <ShieldCheck className="w-4 h-4 text-[#FACC15]" />

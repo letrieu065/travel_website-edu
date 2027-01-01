@@ -2,10 +2,10 @@
 
 /**
  * ============================================================================
- * MODULE ADMIN DASHBOARD - NATURA TRAVEL (Cổng Quản Trị Hệ Thống Toàn Diện)
+ * MODULE ADMIN DASHBOARD - VẠN BƯỚC TRAVEL (Cổng Quản Trị Hệ Thống Toàn Diện)
  * ============================================================================
  * Chịu trách nhiệm:
- * - Trung tâm chỉ huy (Command Center) cho Quản trị viên Natura Travel.
+ * - Trung tâm chỉ huy (Command Center) cho Quản trị viên Vạn Bước Travel.
  * - Thống kê KPI thời gian thực, cảnh báo vận hành & biểu đồ doanh thu thực tế.
  * - Hỗ trợ tìm kiếm thông minh (hỗ trợ tiếng Việt không dấu, phím tắt / & Ctrl+K).
  * - Hỗ trợ sắp xếp (Sort ↑/↓) trên tất cả các cột dữ liệu của từng bảng.
@@ -950,7 +950,7 @@ export default function AdminDashboardPage() {
                             href="/"
                             className="w-full border border-gray-200 text-gray-700 py-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-gray-50 transition-colors"
                         >
-                            Về Trang Chủ Natura Travel
+                            Về Trang Chủ Vạn Bước Travel
                         </Link>
                     </div>
                 </div>
@@ -986,9 +986,13 @@ export default function AdminDashboardPage() {
         <div className="flex flex-col h-full justify-between">
             <div>
                 <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
-                    <Link href="/" className="flex flex-col">
-                        <span className="text-lg font-black uppercase tracking-tight text-white">
-                            NATURA TRAVEL
+                    <Link href="/" className="flex flex-col items-start gap-1.5" aria-label="Vạn Bước Travel">
+                        <span className="inline-flex items-center bg-white rounded-md px-2.5 py-1">
+                            <img
+                                src="/images/logo/VB_logo_fix.jpg"
+                                alt="Vạn Bước Travel"
+                                className="h-7 w-auto object-contain"
+                            />
                         </span>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-[#FACC15]">
                             Admin Command Center
