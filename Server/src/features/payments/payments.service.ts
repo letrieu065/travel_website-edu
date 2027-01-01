@@ -299,7 +299,7 @@ const extractTransactionIdFromContent = (rawText: string): string | null => {
     const exactMatch = rawText.match(/TXN_\d+_\d+/i);
     if (exactMatch) return exactMatch[0].toUpperCase();
 
-    const flexibleMatch = rawText.match(/TXN[\s_-]?(\d{10,16})[\s_-]?(\d{1,6})/i);
+    const flexibleMatch = rawText.match(/TXN[\s_-]?(\d{13})[\s_-]?(\d{1,4})/i);
     if (flexibleMatch) return `TXN_${flexibleMatch[1]}_${flexibleMatch[2]}`;
 
     return null;
